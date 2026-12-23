@@ -77,6 +77,7 @@
 
 Власний код і документація цього репозиторію — за [ліцензією MIT](LICENSE).
 Винятки зберігають свої ліцензії. Ліцензію кожного пакета вказано в `APKBUILD`: патчі ядра GPL-2.0-only,
-клавіатура GPL-3.0-or-later, `redfin-modem-tools` BSD-3-Clause, решта MIT.
+клавіатура GPL-3.0-or-later, `redfin-modem-tools` BSD-3-Clause
+(його `btattach.c` — GPL-2.0-only), решта MIT.
 Заголовки в `src/redfin-gui/linux` узято з ядра Linux (GPL-2.0).
 Прошивки належать Google та її постачальникам, поширювати їх не можна.

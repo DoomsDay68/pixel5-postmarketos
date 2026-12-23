@@ -79,6 +79,7 @@ Code comments are mostly in Ukrainian.
 
 This repository's own code and documentation are under the [MIT licence](LICENSE).
 Exceptions keep their own licence. Each package states its licence in `APKBUILD`: kernel patches GPL-2.0-only,
-keyboard GPL-3.0-or-later, `redfin-modem-tools` BSD-3-Clause, the rest MIT.
+keyboard GPL-3.0-or-later, `redfin-modem-tools` BSD-3-Clause
+(its `btattach.c` GPL-2.0-only), the rest MIT.
 The headers in `src/redfin-gui/linux` come from the Linux kernel (GPL-2.0).
 Firmware belongs to Google and its suppliers and must not be redistributed.
