@@ -35,8 +35,24 @@ settings for using the phone as a small home server.
 | Automatic rotation | ❌ no | use the button |
 | NFC, fingerprint, vibration, suspend | ❔ untested | |
 
-Idle draw measured over about 15 s: ~80 mA with the screen off, ~280 mA with it
-on. RAM in use: ~460 MB of 7.4 GB, Docker included.
+## System load
+
+Idle, interface and Docker running, no containers, Wi-Fi connected. One phone,
+short measurements (15–20 s), so treat these as a guide.
+
+| | Screen on | Screen off |
+|---|---|---|
+| CPU, all 8 cores | ~0.3 % | ~0.1 % |
+| Battery draw | ~280 mA (≈1.1 W) | ~80 mA (≈0.3 W) |
+
+Screen brightness was 38 %. Watts are calculated from the current at about 4 V.
+
+| Resource | In use |
+|---|---|
+| RAM | ~490 MB of 7.4 GB; ~6.9 GB available |
+| of which programs | ~275 MB: Docker with containerd ~120, interface ~105, the rest ~50 |
+| Swap | 0 |
+| Storage | 1.3 GB of 105 GB |
 
 ## Known problems
 
@@ -61,6 +77,8 @@ Code comments are mostly in Ukrainian.
 
 ## Licences
 
-Each package states its licence in `APKBUILD`: kernel patches GPL-2.0-only,
+This repository's own code and documentation are under the [MIT licence](LICENSE).
+Exceptions keep their own licence. Each package states its licence in `APKBUILD`: kernel patches GPL-2.0-only,
 keyboard GPL-3.0-or-later, `redfin-modem-tools` BSD-3-Clause, the rest MIT.
+The headers in `src/redfin-gui/linux` come from the Linux kernel (GPL-2.0).
 Firmware belongs to Google and its suppliers and must not be redistributed.
