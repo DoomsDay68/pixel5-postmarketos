@@ -3,8 +3,9 @@
 [Українською](INSTALL.uk.md)
 
 **Everything on the phone will be erased.** The commands below follow what was done
-on our phone. A complete installation from this repository on a clean phone has
-**not been repeated yet**, so read each step before running it.
+on our phone. A complete installation from this repository was
+repeated on the same phone on 23 December 2026. No other phone has been tried, so read
+each step before running it.
 
 ## You need
 
@@ -20,18 +21,30 @@ on our phone. A complete installation from this repository on a clean phone has
 
 ## 1. Build
 
+Everything below is typed in one empty folder.
+
 ```sh
-pmbootstrap init          # channel: edge, any device; this downloads pmaports
+git clone https://github.com/DoomsDay68/pixel5-postmarketos
+cd pixel5-postmarketos
+pmbootstrap init --shallow-initial-clone     # press Enter at every question
 tools/prepare.sh "$(pmbootstrap config aports)" ~/Downloads/<factory image>.zip
-pmbootstrap init          # vendor: google, device: redfin, UI: none,
-                          # service manager: openrc,
-                          # extra packages: redfin-gui,redfin-modem-tools
-tools/pmb install --no-split      # any temporary password; you will set the real one on the phone
+pmbootstrap init                             # answers are in the table
+tools/pmb install --no-split                 # any temporary password
 tools/pmb export
 ```
 
-If pmbootstrap offers to update pmaports, that is fine. We used commit
-`eb459c510e1d8293970cd71813dafd51f86e7bfa`.
+Answers for the second `init`; press Enter at every other question:
+
+| Question | Answer |
+|---|---|
+| Vendor | `google` |
+| Device codename | `redfin` |
+| User interface | `none` |
+| Which service manager | `openrc` (**not** the default) |
+| Extra packages | `redfin-gui,redfin-modem-tools` |
+
+The password asked by `install` is temporary: you set the real one on the phone.
+The kernel is built from source, so `install` takes a while.
 
 `tools/pmb` is pmbootstrap with a small workaround: since 23 December 2026 the Alpine
 package index makes version 3.13.0 stop with `Key provides specified twice`. A newer
@@ -108,6 +121,9 @@ is used first when both are connected.
 ## 5. Settings
 
 For Docker, copy `docker/` to the phone and run `sudo sh setup.sh` in it.
+`redfin-gps` prints nothing while it searches, up to 7 minutes. The first search took
+about 4 minutes on a window sill; later ones about 40 seconds.
+
 To see the first-start setup again, run `sudo redfin-setup reset` and restart.
 
 | Setting | Where |

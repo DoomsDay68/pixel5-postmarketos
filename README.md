@@ -27,7 +27,7 @@ settings for using the phone as a small home server.
 | ext4, NTFS, exFAT | ✅ works | mounted by hand |
 | Battery level, charge limits | ✅ works | 50–75 %, runs from the cable; level may be off by ~6 % |
 | Rear light sensor | ✅ works | relative 0–100, not lux |
-| GPS | 🟡 partly | satellites and positions are received; accuracy not verified |
+| GPS | 🟡 partly | worked on the development system; no position yet after a clean installation, cause unknown |
 | Docker | ✅ works | cgroup v1, iptables-legacy; see `docker/` |
 | Speaker | ✅ works | lower speaker, mono, with the factory protection and calibration |
 | Upper speaker | ❔ silent on our phone | our display was replaced; the speaker is attached to it |

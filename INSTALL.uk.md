@@ -3,8 +3,9 @@
 [English](INSTALL.md)
 
 **Усе на телефоні буде стерто.** Команди нижче повторюють те, що ми робили на
-своєму телефоні. Повне встановлення саме з цього репозиторію на чистий телефон
-**ще не повторювали**, тому читайте кожен крок, перш ніж виконувати.
+своєму телефоні. Повне встановлення з цього репозиторію повторено на тому самому
+телефоні 23 грудня 2026 року. На інших телефонах не пробували, тому читайте кожен крок,
+перш ніж виконувати.
 
 ## Що потрібно
 
@@ -20,17 +21,30 @@
 
 ## 1. Збірка
 
+Усе нижче вводимо в одній порожній теці.
+
 ```sh
-pmbootstrap init          # канал edge, пристрій будь-який; завантажить pmaports
+git clone https://github.com/DoomsDay68/pixel5-postmarketos
+cd pixel5-postmarketos
+pmbootstrap init --shallow-initial-clone     # на кожне запитання — Enter
 tools/prepare.sh "$(pmbootstrap config aports)" ~/Downloads/<заводський образ>.zip
-pmbootstrap init          # vendor: google, device: redfin, UI: none,
-                          # service manager: openrc,
-                          # extra packages: redfin-gui,redfin-modem-tools
-tools/pmb install --no-split      # пароль тимчасовий; справжній задасте на телефоні
+pmbootstrap init                             # відповіді в таблиці
+tools/pmb install --no-split                 # пароль будь-який, тимчасовий
 tools/pmb export
 ```
 
-Ми використовували pmaports на коміті `eb459c510e1d8293970cd71813dafd51f86e7bfa`.
+Відповіді для другого `init`; на решту запитань — Enter:
+
+| Запитання | Відповідь |
+|---|---|
+| Vendor | `google` |
+| Device codename | `redfin` |
+| User interface | `none` |
+| Which service manager | `openrc` (**не** стандартна відповідь) |
+| Extra packages | `redfin-gui,redfin-modem-tools` |
+
+Пароль, який питає `install`, тимчасовий: справжній ви задасте на телефоні.
+Ядро збирається з вихідного коду, тому `install` триває довго.
 
 `tools/pmb` — це pmbootstrap із невеликим обходом: з 23 грудня 2026 року через список
 пакетів Alpine версія 3.13.0 зупиняється з `Key provides specified twice`. Новішій
@@ -108,6 +122,9 @@ sudo nmcli con delete "Назва мережі"               # забути м�
 ## 5. Налаштування
 
 Для Docker скопіюйте `docker/` на телефон і запустіть у ній `sudo sh setup.sh`.
+`redfin-gps` під час пошуку мовчить, до 7 хвилин. Перший пошук на підвіконні тривав
+близько 4 хвилин, наступні — близько 40 секунд.
+
 Щоб побачити перше налаштування знову: `sudo redfin-setup reset` і перезавантаження.
 
 | Налаштування | Де |
