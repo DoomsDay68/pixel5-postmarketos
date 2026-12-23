@@ -2,16 +2,20 @@
 {
   "name": "status", "layer": "top", "position": "top", "height": 55, "spacing": 6,
   "modules-left": ["clock"],
-  "modules-right": ["custom/net", "custom/bat"],
-  "clock": { "interval": 5, "format": "{:%d.%m.%y  %H:%M}", "tooltip": false },
+  "modules-right": ["custom/link", "custom/net", "custom/sound", "custom/mic", "custom/bat"],
+  "clock": { "interval": 5, "format": "{:%H:%M\n%d.%m.%y}", "tooltip": false },
+  "custom/link": { "exec": "redfin-status link", "return-type": "json", "restart-interval": 5, "tooltip": false },
   "custom/net": { "exec": "redfin-status net", "return-type": "json", "restart-interval": 5, "escape": true, "tooltip": false },
+  "custom/sound": { "exec": "redfin-status sound", "return-type": "json", "restart-interval": 5, "tooltip": false },
+  "custom/mic": { "exec": "redfin-status mic", "return-type": "json", "restart-interval": 5, "tooltip": false, "on-click": "redfin-mic toggle" },
   "custom/bat": { "exec": "redfin-status power", "return-type": "json", "restart-interval": 5, "tooltip": false }
 },
 {
   "name": "keys", "layer": "top", "position": "bottom", "height": 52, "spacing": 4,
-  "modules-center": ["custom/keyboard", "custom/terminal", "custom/rotate", "custom/power"],
+  "modules-center": ["custom/keyboard", "custom/terminal", "custom/audio", "custom/rotate", "custom/power"],
   "custom/keyboard": { "format": "⌨", "tooltip": false, "on-click": "pkill -RTMIN -x wvkbd-redfin" },
   "custom/terminal": { "format": ">_", "tooltip": false, "on-click": "setsid foot -c /etc/redfin-gui/foot.ini >/dev/null 2>&1 &" },
+  "custom/audio": { "format": "\uf3c9", "tooltip": false, "on-click": "setsid redfin-rec menu >/dev/null 2>&1 &" },
   "custom/rotate": { "format": "⟳", "tooltip": false, "on-click": "redfin-rotate" },
   "custom/power": { "format": "⏻", "tooltip": false, "on-click": "setsid redfin-power-menu >/dev/null 2>&1 &" }
 }

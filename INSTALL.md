@@ -26,12 +26,16 @@ tools/prepare.sh "$(pmbootstrap config aports)" ~/Downloads/<factory image>.zip
 pmbootstrap init          # vendor: google, device: redfin, UI: none,
                           # service manager: openrc,
                           # extra packages: redfin-gui,redfin-modem-tools
-pmbootstrap install --no-split    # asks for your user password
-pmbootstrap export
+tools/pmb install --no-split      # any temporary password; you will set the real one on the phone
+tools/pmb export
 ```
 
 If pmbootstrap offers to update pmaports, that is fine. We used commit
-`eb459c510e1d8293970cd71813dafd51f86e7bfa`. Choose a strong password: SSH is on.
+`eb459c510e1d8293970cd71813dafd51f86e7bfa`.
+
+`tools/pmb` is pmbootstrap with a small workaround: since 23 December 2026 the Alpine
+package index makes version 3.13.0 stop with `Key provides specified twice`. A newer
+pmbootstrap may not need it.
 
 ## 2. Flash
 
@@ -55,21 +59,60 @@ Slot a is not written, but LineageOS there may not start without its data.
 
 ## 3. First start
 
-The Google logo stays for a while, then the interface appears. By USB cable:
+The Google logo stays for a while, then a setup window appears on the screen. Until
+you finish it, Wi-Fi, Ethernet, Bluetooth and Docker stay off.
+
+1. Choose the language.
+2. Enter a name for your user and a password, twice. This user may use `sudo`.
+3. Enter a new password for `root`, twice. The default `toor` is not accepted.
+
+Passwords need at least 8 characters and are not shown while you type. The screen then
+restarts and a terminal opens. If the power fails half-way, setup simply continues or
+starts again.
+
+No touch? Use a USB keyboard, or a USB cable to the PC. The cable opens only the setup:
 
 ```sh
-ssh <user>@172.16.42.1
-nmtui                                  # connect to Wi-Fi
+ssh root@172.16.42.1                   # password: toor
 ```
 
-If nothing appears after two minutes, turn the USB plug over and look for the
-network `172.16.42.x` on the PC. For Docker, copy `docker/` to the phone and run
-`setup.sh` there as root.
+If nothing appears after two minutes, turn the USB plug over and look for the network
+`172.16.42.x` on the PC. After setup, log in as your own user; `root` cannot log in
+over the network with a password.
+
+## 4. Wi-Fi
+
+In the terminal on the phone (`>_` button), or over SSH:
+
+```sh
+sudo nmtui
+```
+
+1. Enter **your user's** password (this is for `sudo`).
+2. Choose **Activate a connection** with the arrow keys and press Enter.
+3. Choose your network, press Enter and type the **Wi-Fi** password.
+4. A `*` next to the network means it is connected. Press Esc to leave.
+
+The phone reconnects by itself after a restart. The same without menus:
+
+```sh
+nmcli dev wifi list                                # networks nearby
+sudo nmcli --ask dev wifi connect "Network name"   # asks for the password
+ip -4 addr show wlan0                              # the phone's address
+sudo nmcli con delete "Network name"               # forget the network
+```
+
+Then connect from the PC with `ssh <user>@<phone address>`. A cable through a USB-C hub
+is used first when both are connected.
+
+## 5. Settings
+
+For Docker, copy `docker/` to the phone and run `sudo sh setup.sh` in it.
+To see the first-start setup again, run `sudo redfin-setup reset` and restart.
 
 | Setting | Where |
 |---|---|
 | Charge limits | `/etc/conf.d/redfin-gauge` |
-| Position | `redfin-gps` |
 | Light level | `/run/redfin-light/level` |
 
 ## Updating the kernel or device package later

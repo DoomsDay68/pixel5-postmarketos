@@ -6,10 +6,10 @@
     <font place="InactiveWindow"><name>DejaVu Sans</name><size>13</size></font></theme>
   <touch deviceName="sec_touchscreen" mapToOutput="DSI-1" mouseEmulation="no"/>
   <keyboard><default/>
-    <!-- Кнопки гучності віддаємо програмі: у foot вони змінюють розмір тексту -->
-    <keybind key="XF86AudioRaiseVolume"><action name="None"/></keybind>
-    <keybind key="XF86AudioLowerVolume"><action name="None"/></keybind>
-    <keybind key="XF86PowerOff"><action name="Execute" command="redfin-screen toggle"/></keybind>
+    <!-- Кнопки гучності: крок 5 %. Розмір тексту в терміналі — Ctrl+↑/↓ (foot.ini) -->
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="redfin-volume up"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="redfin-volume down"/></keybind>
+    <keybind key="XF86PowerOff" onRelease="yes"><action name="Execute" command="redfin-screen toggle"/></keybind>
   </keyboard>
   <windowRules>
     <windowRule identifier="foot"><action name="Maximize"/></windowRule>

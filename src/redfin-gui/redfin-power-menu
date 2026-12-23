@@ -1,5 +1,5 @@
 #!/bin/sh
 # Діалог живлення над нижньою панеллю. Повторний виклик закриває його; сам зникає через 15 с.
-c="waybar -c /etc/redfin-gui/power.json"
+c="waybar -c /etc/redfin-gui/power.$(redfin-lang).json"
 pkill -f "$c" && exit 0
 exec timeout 15 $c -s /etc/redfin-gui/waybar.css

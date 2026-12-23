@@ -1,0 +1,15 @@
+#!/bin/sh
+# redfin-lang [uk|en] — мова інтерфейсу / interface language. Діє одразу, без перезапуску.
+if [ "$(id -u)" = 0 ]; then	# із SSH від root — для користувача оболонки
+	u=$(getent passwd 10000 | cut -d: -f1); [ -n "$u" ] && exec su "$u" -s /bin/sh -c "redfin-lang $(printf %s "$1" | tr -cd a-z)"
+fi
+f=$HOME/.config/redfin/lang
+case "$1" in
+	"") l=$(cat "$f" 2>/dev/null); echo "${l:-uk}"; exit ;;
+	uk|ua) l=uk ;;
+	en) l=en ;;
+	*) echo "redfin-lang uk|en" >&2; exit 2 ;;
+esac
+mkdir -p "${f%/*}" && echo $l > "$f.new" && mv "$f.new" "$f" || exit 1
+pkill -f "waybar -c /etc/redfin-gui/power" 
+[ $l = en ] && echo "Interface language: English" || echo "Мова інтерфейсу: українська"

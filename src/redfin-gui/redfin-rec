@@ -1,0 +1,72 @@
+#!/bin/sh
+# redfin-rec menu|rec|stop|play|save|list|delete N|watch — проста перевірка звуку: записати, прослухати, зберегти.
+# Незбережений запис живе в оперативній пам'яті до наступного запису або перезавантаження.
+D=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/redfin-rec; T=$D/take.wav; O=$HOME/recordings
+MAX=600	# секунд, близько 58 МБ
+mkdir -p "$D"; chmod 700 "$D"
+t() { [ "$(redfin-lang)" = en ] && echo "$2" || echo "$1"; }
+msg() { echo "$(date +%s) $*" > "$D/msg"; }
+job() { p=$(cat "$D/pid" 2>/dev/null) && [ -n "$p" ] && c=$(cat /proc/$p/comm 2>/dev/null) && case "$c" in arecord|aplay) echo "$c"; return 0 ;; esac; return 1; }
+halt() { job >/dev/null || return 0; kill -INT "$p"; i=0; while [ -e /proc/$p ] && [ $i -lt 20 ]; do sleep 0.1; i=$((i+1)); done; rm -f "$D/pid"; [ "$c" = arecord ] && redfin-normalize "$T" >/dev/null 2>&1; return 0; }
+len() { s=$(stat -c %s "$T" 2>/dev/null || echo 44); s=$(((s - 44) / 96000)); printf '%d:%02d' $((s / 60)) $((s % 60)); }
+run() { setsid "$@" >/dev/null 2>"$D/err" </dev/null & echo $! > "$D/pid"; date +%s > "$D/start"; }
+case "$1" in
+menu)
+	c="waybar -c /etc/redfin-gui/audio.json"
+	if pkill -f "$c"; then halt; exit 0; fi
+	: > "$D/msg"
+	exec $c -s /etc/redfin-gui/waybar.css ;;
+rec)	# та сама кнопка починає й завершує запис
+	[ "$(job)" = arecord ] && { halt; exit 0; }
+	halt
+	case "$(redfin-mic 2>/dev/null)" in
+		on) ;;
+		off) msg "$(t "мікрофон вимкнено" "mic is off")"; exit 1 ;;
+		*) msg "$(t "звук не готовий" "no sound yet")"; exit 1 ;;
+	esac
+	: > "$D/msg"; rm -f "$T" "$D/saved"
+	run arecord -q -f S16_LE -r 48000 -c 1 -d $MAX "$T" ;;
+stop) [ "$(job)" = aplay ] && halt; exit 0 ;;
+play)
+	[ "$(job)" = arecord ] && halt
+	[ -s "$T" ] || { msg "$(t "запису немає" "nothing yet")"; exit 1; }
+	halt; : > "$D/msg"
+	run aplay -q "$T" ;;
+save)
+	[ "$(job)" = arecord ] && halt
+	[ -s "$T" ] || { msg "$(t "запису немає" "nothing yet")"; exit 1; }
+	[ -e "$D/saved" ] && { msg "$(t "вже збережено" "already saved")"; exit 0; }
+	f=$O/$(date -r "$T" +%Y-%m-%d_%H-%M-%S).wav
+	if mkdir -p "$O" && cp "$T" "$f.part" && mv "$f.part" "$f"; then
+		: > "$D/saved"; msg "$(t "збережено в" "saved to")\\n~/recordings"; echo "$f"
+	else rm -f "$f.part"; msg "$(t "помилка запису" "save failed")"; exit 1; fi ;;
+list|delete)
+	cd "$O" 2>/dev/null && ls ./*.wav >/dev/null 2>&1 || { t "записів немає" "no recordings"; exit 0; }
+	n=0
+	for f in *.wav; do
+		n=$((n + 1))
+		if [ "$1" = list ]; then
+			s=$(($(stat -c %s "$f") / 96000)); printf '%d  %s  %d:%02d\n' $n "$f" $((s / 60)) $((s % 60))
+		elif [ "$2" = $n ]; then
+			rm -- "$f" && t "видалено: $f" "deleted: $f"; exit
+		fi
+	done
+	[ "$1" = list ] || { t "вкажіть номер із «redfin-rec list»" "give a number from 'redfin-rec list'"; exit 2; } ;;
+watch)	# рядок стану для waybar
+	while :; do
+		now=$(date +%s); s=$((now - $(cat "$D/start" 2>/dev/null || echo $now)))
+		el=$(printf '%d:%02d' $((s / 60)) $((s % 60)))
+		IFS=" " read -r mt m < "$D/msg" 2>/dev/null || m=
+		case "$(job)" in
+			arecord) x="$(t запис rec) $el"; k=rec ;;
+			aplay) x="$el / $(len)"; k=play ;;
+			*) k=idle
+			   if [ -n "$m" ] && [ $((now - mt)) -lt 4 ]; then x=$m
+			   elif [ -s "$T" ]; then x="$(t готово ready) $(len)"
+			   else x=$(t "запису немає" "nothing yet"); fi ;;
+		esac
+		echo "{\"text\":\"$x\",\"class\":\"$k\"}" || exit 0
+		sleep 0.5
+	done ;;
+*) echo "redfin-rec menu|rec|stop|play|save|list|delete N" >&2; exit 2 ;;
+esac

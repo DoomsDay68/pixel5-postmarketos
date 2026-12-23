@@ -1,0 +1,119 @@
+#!/bin/sh
+# redfin-setup — майстер першого запуску (root). Доки його не завершено, мережу закрито,
+# пароль root — toor, а вхід через USB-кабель веде лише сюди.
+#   redfin-setup boot    викликає служба під час завантаження
+#   redfin-setup         сам майстер (термінал на екрані або ssh root@172.16.42.1)
+#   redfin-setup reset   показати майстер знову після перезавантаження
+D=/var/lib/redfin; DONE=$D/setup-done; HELD=$D/setup-held; ANS=$D/setup-answers
+CONF=/etc/ssh/sshd_config.d/10-redfin-setup.conf
+RL=/etc/runlevels/default
+# Служби, що відкривають мережу або від неї залежать (звуковій карті потрібен драйвер Bluetooth)
+NET="networkmanager networkmanager-dispatcher docker bluetooth redfin-bluetooth ntpd chronyd wpa_supplicant iwd redfin-audio"
+mkdir -p $D; umask 077
+u0() { getent passwd 10000 | cut -d: -f1; }
+
+hold() {	# закрити мережу; повторний виклик нічого не псує
+	for s in $NET; do [ -L $RL/$s ] && { grep -qx $s $HELD 2>/dev/null || echo $s >> $HELD; sync; rm $RL/$s; }; done
+	mkdir -p ${CONF%/*}
+	cat > $CONF <<-C
+	# Тимчасово, до завершення redfin-setup
+	ListenAddress 172.16.42.1
+	PermitRootLogin yes
+	PasswordAuthentication yes
+	AllowUsers root
+	DisableForwarding yes
+	ForceCommand /usr/bin/redfin-setup
+	C
+}
+
+finish() {	# застосувати відповіді; можна безпечно повторити після обриву живлення
+	[ -s $ANS ] || return 1
+	{ read -r name; read -r h_user; read -r h_root; } < $ANS
+	old=$(u0); [ -n "$old" ] || return 1
+	if [ "$old" != "$name" ]; then
+		usermod -l "$name" "$old" || return 1
+	fi
+	home=$(getent passwd 10000 | cut -d: -f6)
+	[ "$home" = "/home/$name" ] || usermod -d "/home/$name" -m "$name" || return 1
+	g=$(getent group 10000 | cut -d: -f1); [ -z "$g" ] || [ "$g" = "$name" ] || groupmod -n "$name" "$g" || return 1
+	usermod -aG wheel "$name" || return 1
+	printf '%s:%s\nroot:%s\n' "$name" "$h_user" "$h_root" | chpasswd -e || return 1
+	[ -e $HELD ] && while read -r s; do [ -e /etc/init.d/$s ] && ln -sf /etc/init.d/$s $RL/$s; done < $HELD
+	rm -f $CONF; : > $DONE; sync; rm -f $ANS $HELD; sync
+}
+
+case "$1" in
+boot)
+	[ -e $DONE ] && exit 0
+	if [ -s $ANS ] && finish; then exit 0; fi
+	rm -f $ANS
+	[ -e $D/setup-started ] || { echo root:toor | chpasswd && : > $D/setup-started; }
+	hold; exit 0 ;;
+apply)	# від'єднано від термінала: зупинка оболонки закриє вікно майстра
+	exec >> /var/log/redfin-setup.log 2>&1
+	sleep 3
+	rc-service redfin-gui stop
+	pkill -u 10000; sleep 1; pkill -9 -u 10000
+	finish && echo "$(date): налаштування завершено" || echo "$(date): помилка, майстер повториться"
+	rc-service sshd restart
+	[ -e $DONE ] && openrc default
+	rc-service redfin-gui start; exit ;;
+reset)
+	[ "$(id -u)" = 0 ] || { echo "sudo redfin-setup reset"; exit 1; }
+	rm -f $DONE $D/setup-started; echo "Майстер з'явиться після перезавантаження. / Setup will run after a reboot."; exit ;;
+esac
+
+[ "$(id -u)" = 0 ] || exec sudo -n /usr/bin/redfin-setup
+[ -e $DONE ] && { echo "Налаштування вже завершено. / Setup is already done."; exit 0; }
+[ -e $ANS ] && { echo "Зачекайте, застосовую... / Please wait..."; sleep 20; exit 0; }
+trap '' INT QUIT TSTP
+[ -t 0 ] || { echo "Потрібен термінал: ssh -t root@172.16.42.1"; exit 1; }
+t() { [ "$L" = en ] && echo "$2" || echo "$1"; }
+line() { printf '%s' "$1"; IFS= read -r REPLY || exit 1; }
+secret() { printf '%s' "$1"; stty -echo; IFS= read -r REPLY; r=$?; stty echo; echo; [ $r = 0 ] || exit 1; }
+pass() {	# $1 — чий пароль; результат у P
+	while :; do
+		secret "$(t "Пароль $1: " "Password for $1: ")"; P=$REPLY
+		if [ "$P" = toor ]; then t "«toor» не можна: його знають усі." "'toor' is not allowed: everyone knows it."; continue; fi
+		if [ ${#P} -lt 8 ]; then t "Замало: потрібно щонайменше 8 символів." "Too short: at least 8 characters."; continue; fi
+		if [ "$P" = "$name" ]; then t "Пароль не може збігатися з ім'ям." "The password must differ from the name."; continue; fi
+		secret "$(t "Ще раз: " "Again: ")"
+		[ "$P" = "$REPLY" ] && return
+		t "Не збігається, спробуйте знову." "They differ, try again."
+	done
+}
+
+clear
+echo "Pixel 5 · postmarketOS"; echo
+while :; do line "1 - Українська   2 - English : "; case "$REPLY" in 1) L=uk ;; 2) L=en ;; *) continue ;; esac; break; done
+clear
+t "Перший запуск. Символи пароля не показуються.
+Мережа ввімкнеться, коли все буде готово." "First start. Passwords are not shown while typing.
+The network turns on when everything is ready."
+echo
+while :; do
+	t "1/3. Ваш користувач (матиме права sudo)" "1/3. Your user (will have sudo rights)"
+	line "$(t "Ім'я, малі латинські літери: " "Name, lowercase Latin letters: ")"; name=$REPLY
+	case "$name" in
+		""|[!a-z]*|*[!a-z0-9_-]*) t "Лише a-z, 0-9, _ та -, перша — літера." "Only a-z, 0-9, _ and -, starting with a letter."; continue ;;
+	esac
+	[ ${#name} -le 31 ] || { t "Задовге ім'я." "The name is too long."; continue; }
+	if [ "$name" != "$(u0)" ] && { getent passwd "$name" || getent group "$name"; } >/dev/null; then
+		t "Це ім'я зайняте системою." "This name is used by the system."; continue; fi
+	break
+done
+pass "$name"; p_user=$P; echo
+t "2/3. Головний користувач root (зараз toor)" "2/3. The main user root (now toor)"
+pass root; p_root=$P; echo
+t "3/3. Перевірте: користувач «$name»" "3/3. Please check: user '$name'"
+line "$(t "Enter - зберегти, н - спочатку: " "Enter - save, n - start over: ")"
+case "$REPLY" in "") ;; *) exec /usr/bin/redfin-setup ;; esac
+# На диск потрапляють лише хеші; паролі передаємо через stdin
+h1=$(printf '%s\n' "$p_user" | mkpasswd -m sha512 -P 0) && h2=$(printf '%s\n' "$p_root" | mkpasswd -m sha512 -P 0) || exit 1
+unset p_user p_root P REPLY
+case "$h1$h2" in '$6$'*'$6$'*) ;; *) t "Не вдалося обробити пароль." "Could not process the password."; exit 1 ;; esac
+h=$(getent passwd 10000 | cut -d: -f6); mkdir -p $h/.config/redfin; echo $L > $h/.config/redfin/lang; chown -R 10000:10000 $h/.config; chmod 755 $h/.config $h/.config/redfin
+printf '%s\n%s\n%s\n' "$name" "$h1" "$h2" > $ANS.new && sync && mv $ANS.new $ANS && sync || exit 1
+echo; t "Готово. Екран перезапуститься за кілька секунд." "Done. The screen will restart in a few seconds."
+setsid /usr/bin/redfin-setup apply </dev/null >/dev/null 2>&1 &
+sleep 2

@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+name="redfin-audio"
+description="Pixel 5 speaker and microphone"
+depend() {
+	need localmount redfin-modem
+	# Ядро реєструє звукову карту лише разом із драйвером Bluetooth (btfm)
+	use redfin-bluetooth
+	after redfin-gui docker redfin-bluetooth
+}
+start() {
+	# У фоні: запуск триває до хвилини й не має затримувати завантаження
+	ebegin "Starting sound in background"
+	# Без pid-файлу: робота разова, інакше OpenRC показував би «crashed»
+	setsid /usr/bin/redfin-audio start >> /var/log/redfin-audio.log 2>&1 </dev/null &
+	eend 0
+}
+stop() {
+	ebegin "Stopping sound"
+	/usr/bin/redfin-audio stop
+	eend 0
+}

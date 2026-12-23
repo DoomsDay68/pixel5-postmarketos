@@ -1,15 +1,15 @@
 # Maintainer: Redfin Local Port <redfin@localhost.invalid>
 pkgname=redfin-gui
 pkgver=1.0
-pkgrel=12
+pkgrel=20
 pkgdesc="Lightweight touch shell for Pixel 5 (labwc, waybar, wvkbd)"
 url="https://labwc.github.io"
 arch="aarch64"
 license="MIT"
-depends="labwc waybar wvkbd-redfin wlopm foot wlr-randr swaybg font-dejavu font-awesome dbus seatd seatd-openrc cmd:sudo"
+depends="labwc waybar wvkbd-redfin wlopm foot wlr-randr swaybg font-dejavu font-awesome dbus seatd seatd-openrc cmd:sudo alsa-utils redfin-modem-tools swayidle shadow networkmanager-tui"
 source="redfin-gui-files.tar.gz"
 options="!check"
-makedepends="linux-headers"
+makedepends="linux-headers alsa-lib-dev"
 install="$pkgname.post-install $pkgname.post-upgrade"
 builddir="$srcdir"
 
@@ -17,13 +17,15 @@ build() {
 	${CC:-gcc} $CFLAGS -o redfin-powerkey redfin-powerkey.c $LDFLAGS
 	${CC:-gcc} $CFLAGS -idirafter . -o redfin-gauge redfin-gauge.c $LDFLAGS -lm
 	${CC:-gcc} $CFLAGS -o redfin-light redfin-light.c $LDFLAGS -lm
-	${CC:-gcc} $CFLAGS -o redfin-status redfin-status.c $LDFLAGS
+	${CC:-gcc} $CFLAGS -o redfin-status redfin-status.c $LDFLAGS -lasound
+	${CC:-gcc} $CFLAGS -o redfin-normalize redfin-normalize.c $LDFLAGS -lm
 }
 
 package() {
 	cd "$srcdir"
-	install -Dm755 redfin-gui-session redfin-rotate redfin-screen redfin-power-menu -t "$pkgdir"/usr/bin/
+	install -Dm755 redfin-gui-session redfin-rotate redfin-screen redfin-power-menu redfin-rec redfin-lang redfin-normalize redfin-lock redfin-setup redfin-session -t "$pkgdir"/usr/bin/
 	install -Dm755 redfin-gui.initd "$pkgdir"/etc/init.d/redfin-gui
+	install -Dm755 redfin-setup.initd "$pkgdir"/etc/init.d/redfin-setup
 	install -Dm755 redfin-powerkey "$pkgdir"/usr/bin/redfin-powerkey
 	install -Dm755 redfin-powerkey.initd "$pkgdir"/etc/init.d/redfin-powerkey
 	install -Dm755 redfin-gauge "$pkgdir"/usr/bin/redfin-gauge
@@ -34,10 +36,10 @@ package() {
 	install -Dm755 redfin-gauge.initd "$pkgdir"/etc/init.d/redfin-gauge
 	install -Dm644 redfin-gauge.confd "$pkgdir"/etc/conf.d/redfin-gauge
 	install -Dm440 redfin-power.sudoers "$pkgdir"/etc/sudoers.d/redfin-power
-	install -Dm644 waybar.json power.json waybar.css foot.ini -t "$pkgdir"/etc/redfin-gui/
+	install -Dm644 waybar.json power.uk.json power.en.json audio.json waybar.css foot.ini -t "$pkgdir"/etc/redfin-gui/
 	install -Dm644 labwc/* -t "$pkgdir"/etc/redfin-gui/labwc/
 }
 
 sha512sums="
-d7a41450796070a676b81c9ebcd2558c9233c2eb2c29e13cd8d4e31031bf334f1079968597dbd845fdffdc2dd55383b0370484f4fa6a5d8e0706eb6bec408c00  redfin-gui-files.tar.gz
+655a38405c93ea233283fd836867805e86f0f3f7b5a6933668b943beb832dbbbf5d184521e6b6f0caed078d03eabd80160bac4e08ea78e67fc81763a75f204bc  redfin-gui-files.tar.gz
 "

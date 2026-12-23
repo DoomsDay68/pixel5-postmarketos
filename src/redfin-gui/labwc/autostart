@@ -1,5 +1,3 @@
 wlr-randr --output DSI-1 --scale 2.5
 swaybg -c '#203a5c' >/dev/null 2>&1 &
-wvkbd-redfin --hidden >/dev/null 2>&1 &
-waybar -c /etc/redfin-gui/waybar.json -s /etc/redfin-gui/waybar.css >/tmp/waybar.log 2>&1 &
-foot -c /etc/redfin-gui/foot.ini >/dev/null 2>&1 &
+redfin-session >/dev/null 2>&1 &

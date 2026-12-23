@@ -1,0 +1,73 @@
+#!/bin/sh
+# redfin-audio start|stop — звуковий процесор (ADSP), модулі, захист динаміка, мікрофон.
+D=/var/lib/redfin; T=$D/audio-starting; mkdir -p $D
+# Звичайна невдача не є збоєм: позначку прибираємо, щоб наступна спроба відбулася
+fail() { say "$*"; rm -f $T; exit 1; }
+say() { echo "redfin-audio: $*"; echo "redfin-audio: $*" > /dev/kmsg; }
+c() { amixer -q -c0 cset "name=$1" "$2" 2>/dev/null || { say "не вдалося: $1=$2"; bad=1; }; }
+b() { printf '0x%02x,0x%02x,0x%02x,0x%02x' $(($1>>24&255)) $(($1>>16&255)) $(($1>>8&255)) $(($1&255)); }
+P="R DSP1 Protection cd"
+
+if [ "$1" = stop ]; then
+	p=$(redfin-volume 2>/dev/null) && echo "$p" > $D/volume
+	c "R Main AMP Enable Switch" 0
+	exit 0
+fi
+
+# Позначка лишилася — минулий запуск обірвався (перезавантаження чи збій): не зациклюємося.
+if [ -e $T ]; then say "минулий запуск не завершився, пропускаю. Повторити: rm $T"; exit 1; fi
+if ! grep -q sm7250 /proc/asound/cards 2>/dev/null; then
+	for s in /sys/bus/msm_subsys/devices/*; do [ "$(cat $s/name)" = adsp ] && S=$s; done
+	[ -n "$S" ] || { say "ADSP не знайдено"; exit 1; }
+	touch $T; sync
+	echo related > $S/restart_level
+	# Відкритий файл тримає ADSP увімкненим
+	setsid sh -c 'exec 3</dev/subsys_adsp; exec sleep 2147483647' >/dev/null 2>&1 &
+	i=0; while [ "$(cat $S/state)" != ONLINE ] && [ $i -lt 15 ]; do sleep 1; i=$((i+1)); done
+	[ "$(cat $S/state)" = ONLINE ] || fail "ADSP не запустився"
+	sleep 2
+	for m in snd_event q6_notifier apr q6_pdr adsp_loader q6 native usf platform pinctrl_lpi swr swr_ctrl \
+		wcd_core wcd9xxx mbhc stub hdmi bolero_cdc va_macro tx_macro rx_macro wsa_macro wsa881x wsa883x \
+		wcd937x_slave wcd937x wcd938x_slave wcd938x machine; do
+		timeout 15 modprobe ${m}_dlkm || fail "модуль ${m}_dlkm не завантажився"
+	done
+	i=0; while ! grep -q sm7250 /proc/asound/cards 2>/dev/null && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
+	grep -q sm7250 /proc/asound/cards || fail "звукова карта не з'явилася"
+	sleep 2
+fi
+
+# Вихід: нижній динамік (правий cs35l41) через заводський захист. Верхній не вмикаємо.
+c "QUIN_TDM_RX_0 Channels" Two; c "QUIN_TDM_RX_0 Format" S32_LE; c "QUIN_TDM_RX_0 SampleRate" KHZ_48
+c "Main AMP Enable Switch" 0; c "R Main AMP Enable Switch" 0
+say "mark $$"
+c "R DSP Booted" 0; c "R DSP1 Preload Switch" 0
+c "R ASPRX1 Slot Position" 1; c "R DSP1 Firmware" Protection
+c "R DSP RX1 Source" ASPRX1; c "R DSP RX2 Source" ASPRX1; c "R ASP TX1 Source" DSPTX1; c "R PCM Source" DSP
+c "R DRE DRE Switch" 1; c "R VBSTMON Output Switch" 1; c "R DSP1 Preload Switch" 1
+# «DSP Booted» стає on лише під час відтворення, тому дивимося на повідомлення драйвера після позначки
+loaded() { dmesg | sed -n "/redfin-audio: mark $$\$/,\$p" | grep -q '1-0041: DSP1: 0: ID cd'; }
+i=0; while ! loaded && [ $i -lt 10 ]; do sleep 1; i=$((i+1)); done
+loaded || fail "захист динаміка не завантажився, звук вимкнено"
+
+# Заводське калібрування з persist (12 x LE32: R,status,checksum,ambient,z,f0 для лівого, потім правого)
+if [ ! -s $D/audio.cal ]; then
+	m=$(mktemp -d); mount -t ext4 -o ro,noload /dev/disk/by-partlabel/persist $m 2>/dev/null && {
+		( umask 077; cp $m/audio/audio.cal $D/audio.cal 2>/dev/null ); umount $m; }
+	rmdir $m
+fi
+set -- $(od -An -v -tu4 $D/audio.cal 2>/dev/null)
+if [ $# = 12 ] && [ "$8" = 1 ] && [ "$9" = $(($7 + $8)) ] && [ $7 -gt 8000 ] && [ $7 -lt 16000 ]; then
+	c "$P CAL_R" $(b $7); c "$P CAL_STATUS" $(b $8); c "$P CAL_CHECKSUM" $(b $9); c "$P CAL_AMBIENT" $(b ${10})
+else say "калібрування немає, діють типові значення"; fi
+
+c "R AMP PCM Gain" 17
+v=$(cat $D/volume 2>/dev/null); case "$v" in ""|*[!0-9]*) v=30 ;; esac
+redfin-volume "$v" >/dev/null
+c "R Main AMP Enable Switch" 1; c "QUIN_TDM_RX_0 Audio Mixer MultiMedia1" 1
+
+# Вхід: мікрофон rt5514
+c "PRI_TDM_TX_0 Channels" One; c "PRI_TDM_TX_0 Format" S16_LE; c "PRI_TDM_TX_0 SampleRate" KHZ_48
+c "PRI TDM TX Channel Offset" 0,8,12; c "Stereo1 DMIC Mux" DMIC1; c "ADC1 Capture Volume" 55,55	# +24 дБ: без обробки Android голос дуже тихий
+c "Sto1 ADC MIXL DMIC Switch" 1; c "MultiMedia2 Mixer PRI_TDM_TX_0" 1
+rm -f $T; sync
+[ -z "$bad" ] && say "готово, гучність $(redfin-volume)%"

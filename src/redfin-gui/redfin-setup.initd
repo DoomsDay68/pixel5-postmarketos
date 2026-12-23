@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+# У рівні boot: до того, як рівень default запустить мережу
+description="First start: keep the network closed until redfin-setup is done"
+depend() {
+	need localmount
+	after bootmisc
+}
+start() {
+	ebegin "Checking first start"
+	/usr/bin/redfin-setup boot
+	eend $?
+}

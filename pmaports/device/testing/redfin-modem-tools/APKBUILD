@@ -1,12 +1,12 @@
 # Maintainer: Redfin Local Port <redfin@localhost.invalid>
 pkgname=redfin-modem-tools
 pkgver=1.0
-pkgrel=12
+pkgrel=17
 pkgdesc="QRTR name service, pd-mapper and tqftpserv for downstream kernel without remoteproc"
 url="https://github.com/linux-msm"
 arch="aarch64"
 license="BSD-3-Clause AND GPL-2.0-only"
-depends="rmtfs firmware-google-redfin networkmanager networkmanager-wifi networkmanager-openrc bluez bluez-openrc fuse-exfat exfatprogs ntfs-3g ntfs-3g-progs e2fsprogs"
+depends="rmtfs firmware-google-redfin networkmanager networkmanager-wifi networkmanager-openrc bluez bluez-openrc fuse-exfat exfatprogs ntfs-3g ntfs-3g-progs e2fsprogs alsa-utils"
 makedepends="linux-headers qrtr-dev xz-dev zstd-dev"
 _qrtr=9dc7a88548c27983e06465d3fbba2ba27d4bc050
 _pdm=34ae9570a7ab70850c84ba65bcc6994a73eabc79
@@ -26,6 +26,11 @@ source="
 	redfin-usb-power.initd
 	redfin-gps.c
 	redfin-gps.initd
+	redfin-audio
+	redfin-audio.initd
+	redfin-volume
+	redfin-mic
+	asound.conf
 	"
 builddir="$srcdir"
 options="!check"
@@ -70,7 +75,11 @@ package() {
 	mkdir -p "$pkgdir"/usr/sbin
 	ln -s mount.ntfs-3g "$pkgdir"/usr/sbin/mount.ntfs3
 	install -Dm755 "$srcdir"/redfin-usb-power.initd "$pkgdir"/etc/init.d/redfin-usb-power
-	mkdir -p "$pkgdir"/usr/share/redfin/remoteproc/modem
+	install -Dm755 "$srcdir"/redfin-audio "$srcdir"/redfin-volume "$srcdir"/redfin-mic -t "$pkgdir"/usr/bin/
+	install -Dm755 "$srcdir"/redfin-audio.initd "$pkgdir"/etc/init.d/redfin-audio
+	install -Dm644 "$srcdir"/asound.conf "$pkgdir"/etc/asound.conf
+	mkdir -p "$pkgdir"/usr/share/redfin/remoteproc/modem "$pkgdir"/usr/share/redfin/remoteproc/adsp
+	echo adsp.mdt > "$pkgdir"/usr/share/redfin/remoteproc/adsp/firmware
 	echo modem.mdt > "$pkgdir"/usr/share/redfin/remoteproc/modem/firmware
 }
 
@@ -89,4 +98,9 @@ a76947abf4887eda2e16568707590e5dcbba46999e87168ca444d769c5eb3c0a6b298b0b0371d601
 78c2cb16fc70d2d435d342edf786add6485425b1a8a9713ee701b7c5464d75abfad0009be4923fe7dfa9e1665949211435ff759eac969f344b2e0ce581fd0216  redfin-usb-power.initd
 31c3c8a1616c6f54823cb3874c846ae24db1e81e8ca4c8b5c5278f2b349c16347657893e436f3247b6ab8457e045d9440466851cd892fb2a889103ac157f22e5  redfin-gps.c
 43df285b9f7d9ad511ab1b282d728387de3523fef5073522f227f5e2b40cd1d427150ace98057a82dba0a7b08efae12ebb5c54269b2f7316cb942fa62bc0f1bc  redfin-gps.initd
+e870d0a7f2bb1e0008c4a13f86c5d0f6d79a89ab5877c3f0618598ccd1dca35a262e6d0c5505ae6e993ac06a1016c8f84b678e70e34aaf86dacec0ac96059107  redfin-audio
+40da510d49d3f53752cb547e324ac234d0efdf5b5bc9241befa39fb8d33ed3865b6d05765f93be6a40512354e44b0dc19d84dd698f3cb0e6b9b7091a17a43e7b  redfin-audio.initd
+29302c83756f0aa8ffbcc0a13f1c0dadc3fbda3a493acd247ae92cd5d6e0f8d598bd24ae11bd54dabe778a379bf55dc26cbfbd1c5400a0b5c7d7f7fadeb933ee  redfin-volume
+3d6891f8032a256ac76fa384a356402f528be46ae9e00bd744c131e1dbe55a3a784c45da58271f250e5b8c744474f5c5f1d3f968dcf5826c900423ffa121cb68  redfin-mic
+1b4f216250f2641a7e71392766bf8675ffd85cd0d6f457f16ef660f55b0cee5791f29a93f760aa22439cb20ad524977ccd22b0519bc82c7c67748fbcc61393a1  asound.conf
 "

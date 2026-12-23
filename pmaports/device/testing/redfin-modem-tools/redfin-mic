@@ -1,0 +1,12 @@
+#!/bin/sh
+# redfin-mic [on|off|toggle] — вимикач мікрофона. Без аргументів друкує стан.
+C="Sto1 ADC MIXL DMIC Switch"
+v=$(amixer -c0 cget "name=$C" 2>/dev/null | sed -n 's/^ *: values=//p')
+[ -n "$v" ] || { [ "$(redfin-lang 2>/dev/null)" = en ] && echo "sound is not ready" >&2 || echo "звук ще не готовий" >&2; exit 1; }
+case "$1" in
+	"") echo "$v"; exit ;;
+	on|off) n=$1 ;;
+	toggle) [ "$v" = on ] && n=off || n=on ;;
+	*) echo "redfin-mic [on|off|toggle]" >&2; exit 2 ;;
+esac
+amixer -q -c0 cset "name=$C" $n && { pkill -USR2 -x redfin-status; echo $n; }

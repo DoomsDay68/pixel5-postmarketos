@@ -1,0 +1,25 @@
+#!/bin/sh
+# Що показати після запуску оболонки: майстер першого запуску або звичайний термінал
+F="foot -c /etc/redfin-gui/foot.ini"
+if [ ! -e /var/lib/redfin/setup-done ]; then
+	wvkbd-redfin >/dev/null 2>&1 &
+	while [ ! -e /var/lib/redfin/setup-done ]; do $F sudo -n /usr/bin/redfin-setup; sleep 1; done
+	exit
+fi
+wvkbd-redfin --hidden >/dev/null 2>&1 &
+waybar -c /etc/redfin-gui/waybar.json -s /etc/redfin-gui/waybar.css >/tmp/waybar.log 2>&1 &
+redfin-lock run >/dev/null 2>&1 &
+m=$HOME/.config/redfin/welcomed
+if [ -e "$m" ]; then exec $F; fi
+mkdir -p "${m%/*}"; : > "$m"
+if [ "$(redfin-lang)" = en ]; then w="Ready. Useful commands:
+  sudo nmtui      connect to Wi-Fi
+  redfin-lang     language
+  redfin-lock 5   minutes until the screen turns off
+  sudo ...        run as administrator"
+else w="Готово. Корисні команди:
+  sudo nmtui      під'єднатися до Wi-Fi
+  redfin-lang     мова
+  redfin-lock 5   хвилин до вимкнення екрана
+  sudo ...        дія від адміністратора"; fi
+exec $F sh -c 'echo "$1"; echo; exec "${SHELL:-/bin/sh}" -l' sh "$w"

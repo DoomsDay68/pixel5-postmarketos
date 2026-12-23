@@ -1,0 +1,32 @@
+#!/bin/sh
+# redfin-lock [хвилини|off] — через скільки хвилин простою гасити екран (типово 5). Без аргументів друкує час.
+# Вмикає екран кнопка живлення. Для точності можна в секундах: redfin-lock 90s
+if [ "$(id -u)" = 0 ]; then	# із SSH від root — для користувача оболонки
+	u=$(getent passwd 10000 | cut -d: -f1); [ -n "$u" ] && exec su "$u" -s /bin/sh -c "redfin-lock $(printf %s "$1" | tr -cd a-z0-9)"
+fi
+f=$HOME/.config/redfin/lock; r=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/redfin-lock.pid
+t() { [ "$(redfin-lang)" = en ] && echo "$2" || echo "$1"; }
+get() { s=$(cat "$f" 2>/dev/null); case "$s" in ""|*[!0-9]*) s=300 ;; esac; echo "$s"; }
+show() {
+	s=$(get)
+	if [ "$s" = 0 ]; then t "екран не гасне сам" "the screen stays on"
+	elif [ $((s % 60)) = 0 ]; then t "екран гасне через $((s / 60)) хв простою" "the screen turns off after $((s / 60)) min idle"
+	else t "екран гасне через $s с простою" "the screen turns off after $s s idle"; fi
+}
+bad() { t "redfin-lock 1…1440 (хвилини) або off" "redfin-lock 1…1440 (minutes) or off" >&2; exit 2; }
+case "$1" in
+	"") show; exit ;;
+	run)	# запускає оболонка; живе, доки живе labwc
+		while pgrep -x labwc >/dev/null; do
+			s=$(get)
+			if [ "$s" = 0 ]; then sleep 2147483647 & else swayidle -w timeout "$s" 'wlopm --off DSI-1' >/dev/null 2>&1 & fi
+			p=$!; echo $p > "$r"; wait $p; sleep 1
+		done; exit ;;
+	off) s=0 ;;
+	*s) s=${1%s}; case "$s" in ""|*[!0-9]*) bad ;; esac; [ ${#s} -le 5 ] && [ "$s" -ge 10 ] && [ "$s" -le 86400 ] || bad ;;
+	*[!0-9]*) bad ;;
+	*) [ ${#1} -le 4 ] && [ "$1" -ge 1 ] && [ "$1" -le 1440 ] || bad; s=$(($1 * 60)) ;;
+esac
+mkdir -p "${f%/*}" && echo "$s" > "$f.new" && mv "$f.new" "$f" || exit 1
+p=$(cat "$r" 2>/dev/null) && case "$(cat /proc/$p/comm 2>/dev/null)" in swayidle|sleep) kill "$p" ;; esac
+show

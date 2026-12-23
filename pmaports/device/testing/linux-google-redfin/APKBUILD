@@ -1,7 +1,7 @@
 # Reference: <https://postmarketos.org/vendorkernel>
 pkgname=linux-google-redfin
 pkgver=4.19.325
-pkgrel=6
+pkgrel=8
 pkgdesc="Google Pixel 5 LineageOS kernel"
 arch="aarch64"
 _carch="arm64"
@@ -48,6 +48,7 @@ source="
 	fix-ipa-init-unwind.patch
 	fix-sde-duplicate-formats.patch
 	fix-fib-zero-gateway.patch
+	fix-audio-pdr-race.patch
 "
 builddir="$srcdir/android_kernel_google_redbull-$_commit"
 _outdir="out"
@@ -115,4 +116,5 @@ f774677b71f6f357aa5bcae1d33321915131d8e4938467dbee5e8ceca2040bc155990067c7a08fc8
 5e390f41b696ebcf1c655f692884e4be608fbe77b8ff2f4762091d3b989555e15534a2afe155978e98c93fbb9009b54fa69630ec4687ac065002cf1d73b0d0c4  fix-ipa-init-unwind.patch
 4f6d76a9d07ac5f250fa35ac0b578a968cd01c2b367bb2a528b3e5bb1a473fa3bcdf5cef708d3423a5c470b343e18ca445c7482061b8058073a09a998b5a1a0f  fix-sde-duplicate-formats.patch
 169de9da4156c4e28658242ff91cc82eee82870e44ecdeecdd9d80bb003313380fa85d343e88dc3be798596dd072ed43a5b8d7bf9263c327d084ef314412101f  fix-fib-zero-gateway.patch
+273a1df578a428b54f79ff669cb2c3832cc3ca62b0ea76036b1aed86bdf67c5b4f5255e2304ae5803eeabcab8bcd867eff289178248d9d03617bd8d9d0b622e1  fix-audio-pdr-race.patch
 "

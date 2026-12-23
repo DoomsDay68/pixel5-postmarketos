@@ -5,12 +5,23 @@ window#waybar { background: #16202c; color: #ffffff; }
 window#waybar.status { background: #000000; }
 window#waybar.status .modules-left { margin-left: 60px; }
 window#waybar.status .modules-right { margin-right: 60px; }
-#custom-keyboard, #custom-terminal, #custom-rotate, #custom-power { font-size: 24px; min-width: 94px; background: #2c4a70; margin: 4px 3px; }
+#custom-keyboard, #custom-terminal, #custom-audio, #custom-rotate, #custom-power { font-size: 24px; min-width: 76px; background: #2c4a70; margin: 4px 3px; }
 #custom-off, #custom-reboot, #custom-cancel { font-size: 18px; margin: 5px 3px; padding: 0 8px; background: #2c4a70; }
 #custom-off { min-width: 140px; background: #8a2f2f; }
 #custom-reboot { min-width: 130px; }
 #custom-cancel { min-width: 50px; }
 /* Верхня панель: мережа зі швидкістю та стан живлення */
-#clock, #custom-net, #custom-bat { font-size: 13px; }
-#custom-net { min-width: 118px; }
+#clock, #custom-net, #custom-sound, #custom-mic, #custom-bat { font-size: 13px; }
+#custom-link { font-size: 17px; min-width: 24px; }
+#custom-net { min-width: 44px; }
+#custom-sound { min-width: 52px; }
+#custom-mic { min-width: 24px; padding: 0 3px; }
+#custom-sound.off, #custom-mic.off { color: #8a94a0; }
+#custom-mic.rec { color: #ff5a4d; }
+/* Перевірка звуку */
+#custom-rec, #custom-stop, #custom-play, #custom-save { font-size: 22px; min-width: 62px; margin: 5px 2px; background: #2c4a70; }
+#custom-rec { color: #ff5a4d; font-weight: 900; }
+#custom-state { font-size: 14px; min-width: 128px; }
+#custom-state.rec { color: #ff5a4d; }
+#custom-state.play { color: #4cd964; }
 #custom-net.none { color: #ff8a80; }

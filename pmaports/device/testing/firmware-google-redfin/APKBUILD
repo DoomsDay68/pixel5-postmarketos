@@ -2,8 +2,8 @@
 # Файли взято із заводського образу цього телефона; пакет лише для локального використання.
 pkgname=firmware-google-redfin
 pkgver=20231105
-pkgrel=1
-pkgdesc="Google Pixel 5 Wi-Fi, IPA and Bluetooth firmware (local, non-redistributable)"
+pkgrel=2
+pkgdesc="Google Pixel 5 Wi-Fi, IPA, Bluetooth and audio firmware (local, non-redistributable)"
 url="https://developers.google.com/android/images"
 arch="aarch64"
 license="proprietary"
@@ -16,7 +16,8 @@ package() {
 	mkdir -p "$_fw" "$pkgdir"/usr/share/redfin/modem-partition
 	cd "$srcdir"
 	for i in wlanmdsp.mbn modemuw.jsn bdwlan-redfin.bin bdwlan-u-redfin.bin \
-		Data.msc ipa_fws.* crbtfw32.tlv crnv32.bin crnv32u.bin; do
+		Data.msc ipa_fws.* crbtfw32.tlv crnv32.bin crnv32u.bin \
+		adsp* *cs35l41-* rt5514*; do
 		install -Dm644 "$i" "$_fw/$i"
 	done
 	install -Dm644 wlan/qca_cld/WCNSS_qcom_cfg.ini "$_fw"/wlan/qca_cld/WCNSS_qcom_cfg.ini
@@ -33,6 +34,6 @@ package() {
 }
 
 sha512sums="
-baff22567e08b11df15bdc50d2f3d572e7f9ea26de6ac909f69759cd468cca5aa315b41e320d4d7ce7acb742a3abc228965539dfd28040c9f3d058f642b91e74  redfin-vendor-firmware.tar.gz
+3937bfb9ca6083600c4b49759102962dbcf3b9a2fd51701e1ac241be50ebb74de78631d42f89655e82725064d39046e1cc66933c8e195bc6a3716c6f7c7003d7  redfin-vendor-firmware.tar.gz
 cb2435c159d81d3a40d30e1355c82a3d560dc2df7d05fee95085bc80e492ac93a728258f2f1b463c04a964979760990c8c9176b22cb585cbec19ab285cd45440  90-redfin-modem.rules
 "

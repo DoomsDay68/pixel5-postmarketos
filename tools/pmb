@@ -1,0 +1,24 @@
+#!/usr/bin/python3
+"""pmbootstrap 3.13 падає, коли в APKINDEX поле p: або D: розбито на кілька рядків
+(Alpine edge, 23.12.2026: ocaml-compiler-libs, rocq). Склеюємо їх перед розбором; решта без змін.
+Прибрати, коли це виправлять у pmbootstrap."""
+import sys
+from pmb.core.apk_package import ApkPackage
+
+orig = ApkPackage.from_apkindex_block.__func__
+
+def joined(cls, lines):
+    out, pos = [], {}
+    for line in lines:
+        k = line[:2]
+        if k in ("p:", "D:") and k in pos:
+            out[pos[k]] = out[pos[k]].rstrip("\n") + " " + line[2:]
+            continue
+        pos[k] = len(out)
+        out.append(line)
+    return orig(cls, out)
+
+ApkPackage.from_apkindex_block = classmethod(joined)
+from pmb import main
+sys.argv[0] = "pmbootstrap"
+sys.exit(main())

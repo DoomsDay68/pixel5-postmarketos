@@ -1,0 +1,97 @@
+--- a/techpack/audio/dsp/audio_pdr.c	2026-12-23 11:40:22.876345755 +0200
++++ b/techpack/audio/dsp/audio_pdr.c	2026-12-23 11:48:09.405224650 +0200
+@@ -17,6 +17,8 @@
+ };
+ 
+ struct srcu_notifier_head audio_pdr_cb_list;
++static atomic_t audio_pdr_requested = ATOMIC_INIT(0);
++static struct servreg_loc_entry_v01 audio_pdr_domain;
+ 
+ static int audio_pdr_locator_callback(struct notifier_block *this,
+ 				      unsigned long opcode, void *data)
+@@ -32,7 +34,13 @@
+ 
+ 	memcpy(&audio_pdr_services, data,
+ 		sizeof(audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP]));
++	/* the locator frees its list as soon as this callback returns */
++	audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].domain_list = NULL;
+ 	if (audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].total_domains == 1) {
++		audio_pdr_domain =
++			((struct pd_qmi_client_data *)data)->domain_list[0];
++		audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].domain_list =
++			&audio_pdr_domain;
+ 		pr_debug("%s: Service %s, returned total domains %d, ",
+ 			__func__,
+ 			audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].service_name,
+@@ -56,6 +64,24 @@
+ 	.priority = 0,
+ };
+ 
++static int audio_pdr_locate(void)
++{
++	int ret;
++
++	ret = get_service_location(
++		audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].client_name,
++		audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].service_name,
++		&audio_pdr_locator_nb);
++	if (ret < 0) {
++		pr_err("%s get_service_location failed ret %d\n",
++			__func__, ret);
++		srcu_notifier_call_chain(&audio_pdr_cb_list,
++					 AUDIO_PDR_FRAMEWORK_DOWN, NULL);
++	}
++
++	return ret;
++}
++
+ /**
+  * audio_pdr_register -
+  *        register to PDR framework
+@@ -66,11 +92,21 @@
+  */
+ int audio_pdr_register(struct notifier_block *nb)
+ {
++	int ret;
++
+ 	if (nb == NULL) {
+ 		pr_err("%s: Notifier block is NULL\n", __func__);
+ 		return -EINVAL;
+ 	}
+-	return srcu_notifier_chain_register(&audio_pdr_cb_list, nb);
++	ret = srcu_notifier_chain_register(&audio_pdr_cb_list, nb);
++	/*
++	 * The locator answers only once. Ask it when there is somebody to hear
++	 * the answer: as a module, this code used to get it before
++	 * audio_notifier had registered, and the audio services never came up.
++	 */
++	if (!ret && !atomic_xchg(&audio_pdr_requested, 1))
++		audio_pdr_locate();
++	return ret;
+ }
+ EXPORT_SYMBOL(audio_pdr_register);
+ 
+@@ -147,22 +183,7 @@
+ 
+ static int __init audio_pdr_late_init(void)
+ {
+-	int ret;
+-
+-	audio_pdr_subsys_init();
+-
+-	ret = get_service_location(
+-		audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].client_name,
+-		audio_pdr_services[AUDIO_PDR_DOMAIN_ADSP].service_name,
+-		&audio_pdr_locator_nb);
+-	if (ret < 0) {
+-		pr_err("%s get_service_location failed ret %d\n",
+-			__func__, ret);
+-		srcu_notifier_call_chain(&audio_pdr_cb_list,
+-					 AUDIO_PDR_FRAMEWORK_DOWN, NULL);
+-	}
+-
+-	return ret;
++	return audio_pdr_subsys_init();
+ }
+ module_init(audio_pdr_late_init);
+ 

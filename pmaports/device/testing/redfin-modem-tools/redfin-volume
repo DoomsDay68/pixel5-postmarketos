@@ -1,0 +1,17 @@
+#!/bin/sh
+# redfin-volume [up|down|0..100] — гучність нижнього динаміка, крок 5 %. Без аргументів друкує відсотки.
+# 100 % = заводський рівень (817, 0 дБ), 1 % = 0,5 дБ, 0 % = тиша.
+C="R Digital PCM Volume"
+v=$(amixer -c0 cget "name=$C" 2>/dev/null | sed -n 's/^ *: values=//p')
+[ -n "$v" ] || { [ "$(redfin-lang 2>/dev/null)" = en ] && echo "sound is not ready" >&2 || echo "звук ще не готовий" >&2; exit 1; }
+p=$((100 - (817 - v) / 4)); [ $p -lt 0 ] && p=0; [ $p -gt 100 ] && p=100
+case "$1" in
+	"") echo $p; exit ;;
+	up) p=$((p / 5 * 5 + 5)) ;;
+	down) p=$(((p + 4) / 5 * 5 - 5)) ;;
+	*[!0-9]*) echo "redfin-volume [up|down|0..100]" >&2; exit 2 ;;
+	*) p=$1 ;;
+esac
+[ $p -lt 0 ] && p=0; [ $p -gt 100 ] && p=100
+[ $p = 0 ] && v=0 || v=$((817 - (100 - p) * 4))
+amixer -q -c0 cset "name=$C" $v && { pkill -USR2 -x redfin-status; echo $p; }

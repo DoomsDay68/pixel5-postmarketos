@@ -1,7 +1,8 @@
 #!/bin/sh
 u=$(getent passwd 10000 | cut -d: -f1)
-for g in video input render seat; do [ -n "$u" ] && addgroup "$u" $g 2>/dev/null; done
+for g in audio video input render seat; do [ -n "$u" ] && addgroup "$u" $g 2>/dev/null; done
 rc-update -q add seatd default 2>/dev/null
+rc-update -q add redfin-setup boot 2>/dev/null
 rc-update -q add redfin-gui default 2>/dev/null
 rc-update -q add redfin-powerkey default 2>/dev/null
 # replaced by redfin-gauge
