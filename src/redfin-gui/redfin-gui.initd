@@ -1,0 +1,43 @@
+#!/sbin/openrc-run
+# Сенсорна оболонка. sec_touch вантажимо після ввімкнення панелі: інакше контролер не відповідає.
+description="Redfin touch shell (labwc)"
+user=${REDFIN_GUI_USER:-$(getent passwd 10000 | cut -d: -f1)}
+en=/sys/class/drm/card0-DSI-1/enabled
+
+depend() {
+	need seatd dbus redfin-display
+	use networkmanager
+}
+
+start() {
+	if [ ! -e "$en" ]; then
+		ewarn "Display driver is not loaded; GUI skipped"
+		return 0
+	fi
+	ebegin "Starting touch shell for $user"
+	local uid=$(id -u "$user")
+	checkpath -d -m 0755 /run/user
+	checkpath -d -m 0700 -o "$user:$user" /run/user/$uid
+	checkpath -f -m 0644 -o "$user:$user" /var/log/redfin-gui.log
+	start-stop-daemon --start --background --make-pidfile --pidfile /run/redfin-gui.pid \
+		--user "$user" --stdout /var/log/redfin-gui.log --stderr /var/log/redfin-gui.log \
+		--exec /usr/bin/redfin-gui-session || { eend 1; return 1; }
+	local i=0
+	while [ "$(cat $en)" != enabled ] && [ $i -lt 15 ]; do sleep 1; i=$((i+1)); done
+	sleep 1
+	modprobe sec_touch
+	[ -L /sys/bus/spi/devices/spi0.0/driver ] || echo spi0.0 > /sys/bus/spi/drivers/sec_ts/bind
+	[ "$(cat $en)" = enabled ]
+	eend $?
+}
+
+stop() {
+	ebegin "Stopping touch shell"
+	# dbus-run-session не передає сигнал labwc, тому зупиняємо композитор прямо
+	local i=0
+	pkill -TERM -u "$user" -x labwc
+	while pgrep -u "$user" -x labwc >/dev/null && [ $i -lt 5 ]; do sleep 1; i=$((i+1)); done
+	start-stop-daemon --stop --quiet --oknodo --pidfile /run/redfin-gui.pid --retry 5
+	! pgrep -u "$user" -x labwc >/dev/null
+	eend $?
+}

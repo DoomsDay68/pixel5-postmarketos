@@ -1,0 +1,7 @@
+*.apk
+*.img
+*.zip
+*.tar.gz
+*.log
+pmos_key*
+known_hosts*

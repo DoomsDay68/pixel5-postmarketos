@@ -1,0 +1,30 @@
+#!/sbin/openrc-run
+# msm_drm вмикаємо пізно й окремо від udev; панель запускає перший DRM-клієнт (GUI).
+# Маркер захищає від циклу: якщо минула спроба не завершилась, пропускаємо.
+
+description="Load the redfin display driver late, with crash-loop protection"
+marker=/var/lib/redfin/display-attempt
+
+depend() {
+	need localmount
+	after udev-settle sshd modules
+}
+
+start() {
+	if [ -e "$marker" ]; then
+		ewarn "Previous display start did not finish; skipping (remove $marker to retry)"
+		return 0
+	fi
+	ebegin "Starting redfin display"
+	mkdir -p "${marker%/*}"; date > "$marker"; sync
+	modprobe msm_drm
+	local rc=$?
+	(sleep 15; rm -f "$marker"; sync) &
+	eend $rc
+}
+
+stop() {
+	# Штатне вимкнення: спроба не була збоєм
+	rm -f "$marker"
+	return 0
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><decoration>server</decoration><gap>0</gap></core>
+  <theme><titlebar><layout>:max,close</layout></titlebar>
+    <font place="ActiveWindow"><name>DejaVu Sans</name><size>13</size></font>
+    <font place="InactiveWindow"><name>DejaVu Sans</name><size>13</size></font></theme>
+  <touch deviceName="sec_touchscreen" mapToOutput="DSI-1" mouseEmulation="no"/>
+  <keyboard><default/>
+    <!-- Кнопки гучності віддаємо програмі: у foot вони змінюють розмір тексту -->
+    <keybind key="XF86AudioRaiseVolume"><action name="None"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="None"/></keybind>
+    <keybind key="XF86PowerOff"><action name="Execute" command="redfin-screen toggle"/></keybind>
+  </keyboard>
+  <windowRules>
+    <windowRule identifier="foot"><action name="Maximize"/></windowRule>
+  </windowRules>
+</labwc_config>

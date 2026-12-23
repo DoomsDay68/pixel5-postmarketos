@@ -1,0 +1,7 @@
+#!/sbin/openrc-run
+description="Force power off when the power key is held for 10 seconds"
+command=/usr/bin/redfin-powerkey
+command_background=yes
+pidfile=/run/redfin-powerkey.pid
+output_log=/var/log/redfin-powerkey.log
+error_log=/var/log/redfin-powerkey.log

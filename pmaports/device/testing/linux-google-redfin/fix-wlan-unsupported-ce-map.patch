@@ -1,0 +1,11 @@
+--- a/drivers/staging/qca-wifi-host-cmn/hif/src/ce/ce_main.c
++++ b/drivers/staging/qca-wifi-host-cmn/hif/src/ce/ce_main.c
+@@ -733,6 +733,8 @@
+ void hif_select_ce_map_qcn7605(struct service_to_pipe **tgt_svc_map_to_use,
+ 			       uint32_t *sz_tgt_svc_map_to_use)
+ {
++	*tgt_svc_map_to_use = NULL;
++	*sz_tgt_svc_map_to_use = 0;
+ 	HIF_ERROR("%s: QCN7605 not supported", __func__);
+ }
+ #endif

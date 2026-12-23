@@ -1,0 +1,11 @@
+--- a/drivers/staging/qcacld-3.0/components/ipa/core/src/wlan_ipa_core.c
++++ b/drivers/staging/qcacld-3.0/components/ipa/core/src/wlan_ipa_core.c
+@@ -672,7 +672,7 @@
+ 			 qdf_nbuf_t nbuf)
+ {
+ 	uint8_t fw_desc = 0;
+-	bool fwd_success;
++	bool fwd_success = false;
+ 	int ret;
+ 
+ 	/* legacy intra-bss fowarding for WDI 1.0 and 2.0 */

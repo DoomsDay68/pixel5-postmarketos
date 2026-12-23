@@ -1,0 +1,42 @@
+--- a/kernel/profile.c
++++ b/kernel/profile.c
+@@ -343,7 +343,7 @@
+ 	struct page *page;
+ 	int i;
+ 
+-	if (prof_cpu_mask != NULL)
++	if (cpumask_available(prof_cpu_mask))
+ 		cpumask_clear_cpu(cpu, prof_cpu_mask);
+ 
+ 	for (i = 0; i < 2; i++) {
+@@ -380,7 +380,7 @@
+ 
+ static int profile_online_cpu(unsigned int cpu)
+ {
+-	if (prof_cpu_mask != NULL)
++	if (cpumask_available(prof_cpu_mask))
+ 		cpumask_set_cpu(cpu, prof_cpu_mask);
+ 
+ 	return 0;
+@@ -410,7 +410,7 @@
+ {
+ 	struct pt_regs *regs = get_irq_regs();
+ 
+-	if (!user_mode(regs) && prof_cpu_mask != NULL &&
++	if (!user_mode(regs) && cpumask_available(prof_cpu_mask) &&
+ 	    cpumask_test_cpu(smp_processor_id(), prof_cpu_mask))
+ 		profile_hit(type, (void *)profile_pc(regs));
+ }
+--- a/drivers/input/touchscreen/st/fts_lib/ftsTool.c
++++ b/drivers/input/touchscreen/st/fts_lib/ftsTool.c
+@@ -84,10 +84,6 @@
+ 	u8 readEvent[FIFO_EVENT_SIZE] = {0};
+ 	u8 cmd[4] = { FTS_CMD_REQU_FW_CONF, 0x00, 0x00, (u8)len };
+ 
+-	if (readEvent == NULL) {
+-		logError(1, "%s %s:ERROR %02X\n", tag, __func__, ERROR_ALLOC);
+-		return ERROR_ALLOC;
+-	}
+ 	u16ToU8_be(address, &cmd[1]);
+ 	temp = printHex("Command B2 = ", cmd, 4);
+ 	if (temp != NULL)

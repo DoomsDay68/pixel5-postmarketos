@@ -1,0 +1,92 @@
+# Maintainer: Redfin Local Port <redfin@localhost.invalid>
+pkgname=redfin-modem-tools
+pkgver=1.0
+pkgrel=12
+pkgdesc="QRTR name service, pd-mapper and tqftpserv for downstream kernel without remoteproc"
+url="https://github.com/linux-msm"
+arch="aarch64"
+license="BSD-3-Clause"
+depends="rmtfs firmware-google-redfin networkmanager networkmanager-wifi networkmanager-openrc bluez bluez-openrc fuse-exfat exfatprogs ntfs-3g ntfs-3g-progs e2fsprogs"
+makedepends="linux-headers qrtr-dev xz-dev zstd-dev"
+_qrtr=9dc7a88548c27983e06465d3fbba2ba27d4bc050
+_pdm=34ae9570a7ab70850c84ba65bcc6994a73eabc79
+_tqftp=b31de6db4f31d09119293203d39636b827f16321
+source="
+	qrtr-$_qrtr.tar.gz::https://github.com/linux-msm/qrtr/archive/$_qrtr.tar.gz
+	pd-mapper-$_pdm.tar.gz::https://github.com/linux-msm/pd-mapper/archive/$_pdm.tar.gz
+	tqftpserv-$_tqftp.tar.gz::https://github.com/linux-msm/tqftpserv/archive/$_tqftp.tar.gz
+	wlfw-bdf.c
+	btattach.c
+	redfin-bluetooth.initd
+	redfin-modem.initd
+	91-redfin-time
+	50-redfin.conf
+	50-redfin-net.conf
+	redfin-usb-power
+	redfin-usb-power.initd
+	redfin-gps.c
+	redfin-gps.initd
+	"
+builddir="$srcdir"
+options="!check"
+install="$pkgname.post-install $pkgname.post-upgrade"
+
+prepare() {
+	default_prepare
+	# Downstream-ядро не має /sys/class/remoteproc: читаємо опис із пакета
+	sed -i 's,"/sys/class/remoteproc","/usr/share/redfin/remoteproc",' \
+		pd-mapper-$_pdm/pd-mapper.c tqftpserv-$_tqftp/translate.c
+	grep -q /usr/share/redfin/remoteproc pd-mapper-$_pdm/pd-mapper.c
+	grep -q /usr/share/redfin/remoteproc tqftpserv-$_tqftp/translate.c
+}
+
+build() {
+	cd "$builddir"/qrtr-$_qrtr
+	${CC:-gcc} $CFLAGS -D_GNU_SOURCE -Ilib -o ../qrtr-ns lib/logging.c src/addr.c src/ns.c \
+		src/map.c src/hash.c src/waiter.c src/util.c $LDFLAGS
+	cd "$builddir"/pd-mapper-$_pdm
+	${CC:-gcc} $CFLAGS -D_GNU_SOURCE -o ../pd-mapper *.c $LDFLAGS -lqrtr -llzma
+	cd "$builddir"/tqftpserv-$_tqftp
+	${CC:-gcc} $CFLAGS -D_GNU_SOURCE -DHAVE_XZ -DHAVE_ZSTD -o ../tqftpserv *.c $LDFLAGS -lqrtr -llzma -lzstd
+	cd "$builddir"
+	${CC:-gcc} $CFLAGS -o wlfw-bdf wlfw-bdf.c $LDFLAGS
+	${CC:-gcc} $CFLAGS -o btattach btattach.c $LDFLAGS
+	${CC:-gcc} $CFLAGS -o redfin-gps redfin-gps.c $LDFLAGS -lm
+}
+
+package() {
+	for i in qrtr-ns pd-mapper tqftpserv wlfw-bdf btattach; do
+		install -Dm755 "$builddir"/$i "$pkgdir"/usr/bin/redfin-$i
+	done
+	install -Dm755 "$srcdir"/redfin-modem.initd "$pkgdir"/etc/init.d/redfin-modem
+	install -Dm755 "$srcdir"/redfin-bluetooth.initd "$pkgdir"/etc/init.d/redfin-bluetooth
+	install -Dm755 "$srcdir"/91-redfin-time "$pkgdir"/etc/NetworkManager/dispatcher.d/91-redfin-time
+	install -Dm644 "$srcdir"/50-redfin.conf "$pkgdir"/etc/NetworkManager/conf.d/50-redfin.conf
+	install -Dm644 "$srcdir"/50-redfin-net.conf "$pkgdir"/etc/sysctl.d/50-redfin-net.conf
+	install -Dm755 "$srcdir"/redfin-usb-power "$pkgdir"/usr/bin/redfin-usb-power
+	install -Dm755 "$builddir"/redfin-gps "$pkgdir"/usr/bin/redfin-gps
+	install -Dm755 "$srcdir"/redfin-gps.initd "$pkgdir"/etc/init.d/redfin-gps
+	# mount(8) визначає NTFS як ntfs3, а такого драйвера в ядрі 4.19 немає
+	mkdir -p "$pkgdir"/usr/sbin
+	ln -s mount.ntfs-3g "$pkgdir"/usr/sbin/mount.ntfs3
+	install -Dm755 "$srcdir"/redfin-usb-power.initd "$pkgdir"/etc/init.d/redfin-usb-power
+	mkdir -p "$pkgdir"/usr/share/redfin/remoteproc/modem
+	echo modem.mdt > "$pkgdir"/usr/share/redfin/remoteproc/modem/firmware
+}
+
+sha512sums="
+d3dd93983382a105372665dd1e1abb944adace37fabab0980dec3dded175586e37dc0da480d21be5876921274f4420bdf032bd5cc0e86ab951e3ec704ec396e0  qrtr-9dc7a88548c27983e06465d3fbba2ba27d4bc050.tar.gz
+ed32475c407b3288b6e0b3059f13051201eed683f81e3ffbd8d4339df92cb3a833eeff06ce6c5fa208046d7a5a063fc5649a66fc607fae37752d452e8225fadb  pd-mapper-34ae9570a7ab70850c84ba65bcc6994a73eabc79.tar.gz
+268acea14b6082e280adbfcd502d7b2db4377ed927214f7aa97669fd999a28ee85b8bcbe69057874a4bdbb019013f5ef2cfce611aac60db5e877e7c8d680f57a  tqftpserv-b31de6db4f31d09119293203d39636b827f16321.tar.gz
+73751ba7c0eb30db8da93bbdd1d159ff59b449c69122b1fcdbc0cd74d58f3c89005b4691fca60c47e4936030e74813c331a1a8ecf08a866f243c6dda67bebe91  wlfw-bdf.c
+09ab32c1fdfe2d9dded4fda0e22ad477dfa8fcfca6ae528c7032681ae592890e817f689d9e1ba05990a533bac905cb28036e47c2cb93dd42b85eef942311a620  btattach.c
+cc23c311d1f221b8cb2c58e90de9591a6aa101a85a836e67b4683abb6da62db72f2200859f2470b69c059bc92ee6147f845756be27aea5eb8a4606c37ed5eacc  redfin-bluetooth.initd
+ab3d674b69a683caab4cf0e182540d476805e7598485a4531a698f2d93e72c6e8432b2a8494bf03cfb79eb9d34194142d78ac2e505cb3b92f41bad6955f8298f  redfin-modem.initd
+e887f2a7321132c1236417887d3f83d6254ee4fc0bad996bc6570f18987dcc6793dcd2fbbb32f96692c6574103e496b2956c1b8bf9b701ab865ea55473c98bf8  91-redfin-time
+a76947abf4887eda2e16568707590e5dcbba46999e87168ca444d769c5eb3c0a6b298b0b0371d6013bcd12c0cb8a25bfde112ae5dd92a44c81c8c65cf39fe0bf  50-redfin.conf
+3dc300915936aaef723d47e84d518217b4027496676c71a58da645ddf7a77d70de0f68c4b138fc09abf81bb7b856296e31028962ce12316ea8894d90416196c7  50-redfin-net.conf
+22ed3acc8b5a319a2f3e0f882f08195a59d278b2f0d1b48194847b4b40dbe4dc9a34c9f24dbeca6f53895df3dcc32abab9a05573df0d5630ebc54173f101012f  redfin-usb-power
+78c2cb16fc70d2d435d342edf786add6485425b1a8a9713ee701b7c5464d75abfad0009be4923fe7dfa9e1665949211435ff759eac969f344b2e0ce581fd0216  redfin-usb-power.initd
+31c3c8a1616c6f54823cb3874c846ae24db1e81e8ca4c8b5c5278f2b349c16347657893e436f3247b6ab8457e045d9440466851cd892fb2a889103ac157f22e5  redfin-gps.c
+43df285b9f7d9ad511ab1b282d728387de3523fef5073522f227f5e2b40cd1d427150ace98057a82dba0a7b08efae12ebb5c54269b2f7316cb942fa62bc0f1bc  redfin-gps.initd
+"

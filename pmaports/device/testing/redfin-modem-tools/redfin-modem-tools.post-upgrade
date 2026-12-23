@@ -1,0 +1,10 @@
+#!/bin/sh
+rc-update -q add redfin-modem default 2>/dev/null || true
+rc-update -q add networkmanager default 2>/dev/null || true
+rc-update -q add networkmanager-dispatcher default 2>/dev/null || true
+for s in redfin-bluetooth bluetooth redfin-usb-power redfin-gps; do rc-update -q add $s default 2>/dev/null; done
+rc-update -q del hwclock boot 2>/dev/null
+rc-update -q add swclock boot 2>/dev/null
+rc-update -q add ntpd default 2>/dev/null
+rc-update -u >/dev/null 2>&1 || true
+exit 0

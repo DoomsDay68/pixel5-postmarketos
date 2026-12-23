@@ -1,0 +1,32 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Please use double quotes only. You can source this file in shell scripts.
+
+deviceinfo_format_version="0"
+deviceinfo_name="Google Pixel 5"
+deviceinfo_manufacturer="Google"
+deviceinfo_codename="google-redfin"
+deviceinfo_year="2020"
+deviceinfo_arch="aarch64"
+
+# Device related
+deviceinfo_chassis="handset"
+deviceinfo_screen_width="70"
+deviceinfo_screen_height="140"
+deviceinfo_pixels_width="1080"
+deviceinfo_pixels_height="2340"
+
+# Bootloader related
+deviceinfo_flash_method="fastboot"
+deviceinfo_generate_bootimg="true"
+deviceinfo_flash_pagesize="4096"
+deviceinfo_header_version="3"
+deviceinfo_dtb="qcom-base/lito-v2"
+deviceinfo_initfs_compression="gzip"
+deviceinfo_rootfs_image_sector_size="4096"
+deviceinfo_flash_offset_base="0x00000000"
+deviceinfo_bootimg_custom_args="--base 0x00000000 --ramdisk /usr/share/redfin/empty-ramdisk.cpio.gz"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x01000000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x00000100"
+deviceinfo_kernel_cmdline="androidboot.boot_devices=soc/1d84000.ufshc androidboot.usbcontroller=a600000.dwc3 swiotlb=2048 cgroup.memory=nokmem pmos.nosplash console=tty0 video=Virtual-1:d"

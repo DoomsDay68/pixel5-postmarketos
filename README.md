@@ -1,0 +1,66 @@
+# postmarketOS on Google Pixel 5 (redfin) — unofficial
+
+[Українською](README.uk.md) · [Installation](INSTALL.md)
+
+An experimental port with the LineageOS 4.19 kernel, a light touch interface and
+settings for using the phone as a small home server.
+
+> **Unofficial.** Not affiliated with or supported by postmarketOS, Google or
+> LineageOS. Much of it was written with an AI assistant (Claude). Please do not
+> submit it to postmarketOS and do not report its problems there.
+>
+> **Installation erases the phone.** Tested on one device only. No warranty.
+> Not suitable as your only phone: calls, including emergency calls, are untested.
+
+## Status (23 December 2026)
+
+| Feature | State | Notes |
+|---|---|---|
+| Boot, reboot, power off | ✅ works | about 30–35 s until SSH |
+| Screen, touch | ✅ works | software rendering, no GPU acceleration |
+| Interface | ✅ works | labwc, panels, on-screen keyboard (English/Ukrainian), manual rotation |
+| Wi-Fi | ✅ works | tested with WPA2; the driver logs a lot |
+| Bluetooth | 🟡 partly | controller starts; no real device paired yet |
+| USB network, SSH | ✅ works | `172.16.42.1` |
+| USB-C hub | ✅ works | Ethernet, keyboard, disk, charging; USB 2.0 speed with our hub |
+| ext4, NTFS, exFAT | ✅ works | mounted by hand |
+| Battery level, charge limits | ✅ works | 50–75 %, runs from the cable; level may be off by ~6 % |
+| Rear light sensor | ✅ works | relative 0–100, not lux |
+| GPS | 🟡 partly | satellites and positions are received; accuracy not verified |
+| Docker | ✅ works | cgroup v1, iptables-legacy; see `docker/` |
+| Sound, microphone | 🔧 planned | audio processor is not started |
+| Calls, SMS, mobile data | ❔ untested | modem runs, no telephony software installed |
+| Cameras | ❌ no | |
+| Video over USB-C | ❌ no | disabled in the device tree |
+| Automatic rotation | ❌ no | use the button |
+| NFC, fingerprint, vibration, suspend | ❔ untested | |
+
+Idle draw measured over about 15 s: ~80 mA with the screen off, ~280 mA with it
+on. RAM in use: ~460 MB of 7.4 GB, Docker included.
+
+## Known problems
+
+- With one cable, charging worked only one way up. Try turning the plug over.
+- A powered hub used to hang after a power cut. A service now prevents it; tested once.
+- The GPS result has `"suspect": true` when satellite time is wrong (jamming or spoofing).
+- `qbootctl` is shown as "crashed" by OpenRC, yet the slot is marked successful.
+
+## Contents
+
+| Path | What |
+|---|---|
+| `pmaports/device/testing/linux-google-redfin` | kernel config and patches, source pinned to a LineageOS commit |
+| `…/device-google-redfin` | device description, early modules |
+| `…/firmware-google-redfin` | recipe only; **no Google files are included** |
+| `…/redfin-modem-tools` | modem, Wi-Fi, Bluetooth, GPS, hub power |
+| `…/redfin-gui`, `src/redfin-gui` | interface, battery gauge, light sensor |
+| `…/wvkbd-redfin` | on-screen keyboard |
+| `tools/prepare.sh` | extracts firmware from your own factory image |
+
+Code comments are mostly in Ukrainian.
+
+## Licences
+
+Each package states its licence in `APKBUILD`: kernel patches GPL-2.0-only,
+keyboard GPL-3.0-or-later, `redfin-modem-tools` BSD-3-Clause, the rest MIT.
+Firmware belongs to Google and its suppliers and must not be redistributed.

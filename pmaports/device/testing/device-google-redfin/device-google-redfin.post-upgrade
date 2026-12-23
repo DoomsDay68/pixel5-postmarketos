@@ -1,0 +1,7 @@
+#!/bin/sh
+# Без цього завантажувач згодом відмовиться від слота
+rc-update -q add qbootctl default 2>/dev/null || true
+rc-update -q add redfin-display default 2>/dev/null || true
+# Годинник стартує з 1970, тож OpenRC сам не помітить нових сервісів
+rc-update -u >/dev/null 2>&1 || true
+exit 0

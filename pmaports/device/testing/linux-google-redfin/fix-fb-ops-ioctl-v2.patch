@@ -1,0 +1,22 @@
+--- a/include/linux/fb.h
++++ b/include/linux/fb.h
+@@ -304,7 +304,6 @@
+ 	int (*fb_ioctl)(struct fb_info *info, unsigned int cmd,
+ 			unsigned long arg);
+ 
+-#if defined(CONFIG_FB_MSM)
+ 	/* perform fb specific ioctl v2 (optional) - provides file param */
+ 	int (*fb_ioctl_v2)(struct fb_info *info, unsigned int cmd,
+ 					unsigned long arg, struct file *file);
+@@ -316,11 +315,6 @@
+ 	/* Handle 32bit compat ioctl (optional) */
+ 	int (*fb_compat_ioctl_v2)(struct fb_info *info, unsigned int cmd,
+ 				  unsigned long arg, struct file *file);
+-#else
+-	/* Handle 32bit compat ioctl (optional) */
+-	int (*fb_compat_ioctl)(struct fb_info *info, unsigned cmd,
+-			unsigned long arg);
+-#endif
+ 
+ 	/* perform fb specific mmap */
+ 	int (*fb_mmap)(struct fb_info *info, struct vm_area_struct *vma);

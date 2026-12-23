@@ -1,0 +1,40 @@
+# Maintainer: Redfin Local Port <redfin@localhost.invalid>
+pkgname=wvkbd-redfin
+pkgver=0.21.1
+pkgrel=2
+pkgdesc="On-screen keyboard with English, Ukrainian and symbol layers"
+url="https://github.com/jjsullivan5196/wvkbd"
+arch="aarch64"
+license="GPL-3.0-or-later"
+options="!check"
+makedepends="fontconfig wayland-dev libxkbcommon-dev pango-dev"
+source="wvkbd-$pkgver.tar.gz::https://github.com/jjsullivan5196/wvkbd/archive/refs/tags/v$pkgver.tar.gz
+	keep-layer.patch
+	relatch-mods.patch
+	config.redfin.h
+	keymap.redfin.h
+	layout.redfin.h
+"
+builddir="$srcdir/wvkbd-$pkgver"
+
+prepare() {
+	default_prepare
+	cp "$srcdir"/*.redfin.h .
+}
+
+build() {
+	make LAYOUT=redfin wvkbd-redfin
+}
+
+package() {
+	install -Dm755 wvkbd-redfin "$pkgdir"/usr/bin/wvkbd-redfin
+}
+
+sha512sums="
+4b83be735bb2574ff0366f0fe90d4651548acb9ce59e26cd012f01076d648b4d9a2e9c2c98ce9aa924b66ab6021b957b2e3b170dffb658243083d14faf20b71f  wvkbd-0.21.1.tar.gz
+2b313626f46c16000b5f58757932f69b2ec3a8beba62b3bb190d55ff024b175ada4306d190d67c03efe33dfb338b15365e026cca0f107794ebae2cc894e3778a  keep-layer.patch
+ad55098beb851f08d9c0cf9040cf2dc89f530c8e928efb6180d96ec69206e1d8b26f2d40c94beb2f1e11d0d529099fc9cf0fb8df5ad530bd627358b0586e3e9c  relatch-mods.patch
+d95a32cd9991cca953126d8ef56078badc8c46e2f542791ea19370639fb3ddd72f14f7a0c10936f54a1903e78dd06ef28f5b7ae222371549ec9d21903b92b75f  config.redfin.h
+ed2be6c3cc6d8378c03d6cb3c5772d8e4e9dd871260f973ed833fb1c1940ac5751d69c01a1ff0b8c6c1c6754dbac1708c3ba8cbb617587ca5cbd1128d89d6bef  keymap.redfin.h
+2b27b5c388b8ef84fee6854de40c27985dde2a2550efbaccb385d6e46e02e1ea496794f661906d06ad4c0d500be2f86913e32a1361b8727566ce798464f142d8  layout.redfin.h
+"

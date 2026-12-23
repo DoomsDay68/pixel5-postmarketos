@@ -1,0 +1,2 @@
+# Меню живлення на панелі: користувач телефона (uid 10000) без пароля
+#10000 ALL=(root) NOPASSWD: /sbin/poweroff "", /sbin/reboot ""

@@ -1,0 +1,26 @@
+--- a/net/ipv4/fib_frontend.c	2026-12-23 09:08:39.976144795 +0200
++++ b/net/ipv4/fib_frontend.c	2026-12-23 09:08:40.003674769 +0200
+@@ -755,8 +755,9 @@
+ 			break;
+ 		case RTA_GATEWAY:
+ 			has_gw = true;
+-			cfg->fc_gw_family = AF_INET;
+ 			cfg->fc_gw4 = nla_get_be32(attr);
++			if (cfg->fc_gw4)
++				cfg->fc_gw_family = AF_INET;
+ 			break;
+ 		case RTA_VIA:
+ 			has_via = true;
+--- a/net/ipv4/fib_semantics.c	2026-12-23 09:08:39.978926073 +0200
++++ b/net/ipv4/fib_semantics.c	2026-12-23 09:08:40.004211697 +0200
+@@ -659,8 +659,9 @@
+ 				return -EINVAL;
+ 			}
+ 			if (nla) {
+-				fib_cfg.fc_gw_family = AF_INET;
+ 				fib_cfg.fc_gw4 = nla_get_in_addr(nla);
++				if (fib_cfg.fc_gw4)
++					fib_cfg.fc_gw_family = AF_INET;
+ 			} else if (nlav) {
+ 				ret = fib_gw_from_via(&fib_cfg, nlav, extack);
+ 				if (ret)

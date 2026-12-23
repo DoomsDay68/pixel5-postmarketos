@@ -1,0 +1,12 @@
+--- a/drivers/thermal/step_wise.c
++++ b/drivers/thermal/step_wise.c
+@@ -213,8 +213,7 @@ void thermal_zone_device_update(struct thermal_zone_device *tz,
+ 
+ 		if (old_target != instance->target) {
+ 			dev_info_ratelimited(
+-				&tz->device,
+-				"tz:%s, temp:%d, cdev:%s, target:%d\n",
++				&tz->device, "tz:%s, temp:%d, cdev:%s, target:%lu\n",
+ 				tz->type, tz->temperature, instance->cdev->type,
+ 				instance->target);
+ 		}

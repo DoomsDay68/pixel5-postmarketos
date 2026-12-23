@@ -1,0 +1,21 @@
+--- a/kernel/sched/fair.c
++++ b/kernel/sched/fair.c
+@@ -28,7 +28,6 @@
+ 
+ #ifdef CONFIG_SMP
+ static inline bool task_fits_max(struct task_struct *p, int cpu);
+-static inline unsigned long boosted_task_util(struct task_struct *task);
+ #endif /* CONFIG_SMP */
+ 
+ #ifdef CONFIG_SCHED_WALT
+--- a/drivers/base/core.c
++++ b/drivers/base/core.c
+@@ -2333,7 +2333,7 @@
+ 	struct device_node *of_node = dev_of_node(dev);
+ 	int error;
+ 
+-	if (of_node && of_node_kobj(of_node)) {
++	if (IS_ENABLED(CONFIG_OF_KOBJ) && of_node) {
+ 		error = sysfs_create_link(&dev->kobj, of_node_kobj(of_node), "of_node");
+ 		if (error)
+ 			dev_warn(dev, "Error %d creating of_node link\n",error);

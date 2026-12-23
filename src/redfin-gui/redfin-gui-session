@@ -1,0 +1,5 @@
+#!/bin/sh
+export XDG_RUNTIME_DIR=/run/user/$(id -u) LIBSEAT_BACKEND=seatd WLR_RENDERER=pixman
+export XDG_CURRENT_DESKTOP=labwc XDG_SESSION_TYPE=wayland LANG=C.UTF-8 HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+cd "$HOME"
+exec dbus-run-session labwc -C /etc/redfin-gui/labwc

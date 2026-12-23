@@ -1,0 +1,12 @@
+--- a/drivers/staging/qcacld-3.0/core/wma/src/wma_dev_if.c
++++ b/drivers/staging/qcacld-3.0/core/wma/src/wma_dev_if.c
+@@ -4627,8 +4627,7 @@
+ 
+ 	vdev = wma_find_vdev_by_addr(wma, add_bss->self_mac_addr, &vdev_id);
+ 	if (!vdev) {
+-		WMA_LOGE("%s: vdev not found for vdev id %d.",
+-				__func__, vdev_id);
++		WMA_LOGE("%s: vdev not found", __func__);
+ 		goto send_fail_resp;
+ 	}
+ 	WMA_LOGD("%s: add_bss->sessionId = %d", __func__, vdev_id);

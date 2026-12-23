@@ -1,0 +1,31 @@
+--- a/techpack/display/msm/sde/sde_formats.c	2026-12-22 13:52:24.782971464 +0200
++++ b/techpack/display/msm/sde/sde_formats.c	2026-12-22 13:52:24.799004499 +0200
+@@ -1323,7 +1323,7 @@
+ 	if (!format_list || !pixel_formats)
+ 		return 0;
+ 
+-	for (i = 0, fourcc_format = 0;
++	for (i = 0;
+ 			format_list->fourcc_format && i < pixel_formats_max;
+ 			++format_list) {
+ 		/* verify if listed format is in sde_format_map? */
+@@ -1334,11 +1334,15 @@
+ 			pixel_formats[i] = format_list->fourcc_format;
+ 			pixel_modifiers[i++] = format_list->modifier;
+ 		} else {
+-			/* assume base formats grouped together */
+-			if (fourcc_format != format_list->fourcc_format) {
+-				fourcc_format = format_list->fourcc_format;
++			/* userspace rejects planes which list a format twice */
++			uint32_t j;
++
++			fourcc_format = format_list->fourcc_format;
++			for (j = 0; j < i; j++)
++				if (pixel_formats[j] == fourcc_format)
++					break;
++			if (j == i)
+ 				pixel_formats[i++] = fourcc_format;
+-			}
+ 		}
+ 	}
+ 

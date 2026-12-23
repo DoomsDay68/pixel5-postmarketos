@@ -1,0 +1,7 @@
+{
+  "name": "power", "layer": "top", "position": "bottom", "height": 64, "spacing": 4,
+  "modules-center": ["custom/off", "custom/reboot", "custom/cancel"],
+  "custom/off": { "format": "⏻ Вимкнути", "tooltip": false, "on-click": "sudo -n /sbin/poweroff" },
+  "custom/reboot": { "format": "↻ Рестарт", "tooltip": false, "on-click": "sudo -n /sbin/reboot" },
+  "custom/cancel": { "format": "✕", "tooltip": false, "on-click": "redfin-power-menu" }
+}

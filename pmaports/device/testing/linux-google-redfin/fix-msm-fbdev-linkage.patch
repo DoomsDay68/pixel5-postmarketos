@@ -1,0 +1,8 @@
+--- a/techpack/display/msm/Makefile
++++ b/techpack/display/msm/Makefile
+@@ -130,4 +130,4 @@
+ 
+ obj-$(CONFIG_DRM_MSM)	+= msm_drm.o
+ 
+-obj-$(CONFIG_DRM_FBDEV_EMULATION) += msm_fbdev.o
++msm_drm-$(CONFIG_DRM_FBDEV_EMULATION) += msm_fbdev.o

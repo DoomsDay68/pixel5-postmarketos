@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# Датчик освітлення: /run/redfin-light/{level,raw,json}
+name="redfin-light"
+description="Rear ambient light sensor"
+supervisor=supervise-daemon
+command=/usr/bin/redfin-light
+command_args="${LIGHT_INTERVAL:-1}"
+respawn_delay=10
+respawn_max=5
+respawn_period=120
+output_log=/var/log/redfin-light.log
+error_log=/var/log/redfin-light.log
+
+depend() {
+	need localmount
+	after modules
+}
+
+start_pre() {
+	modprobe vd6281_module
+}

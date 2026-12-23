@@ -1,0 +1,44 @@
+#!/bin/sh
+# Хаб із власним живленням і зникнення світла.
+#
+# Коли хаб втрачає живлення, телефон сам починає подавати йому 5 В. Через це
+# USB-частина хаба зависає (після повернення світла пристрої не з'являються),
+# а батарея сідає вдвічі швидше. Тому після втрати живлення лишаємо порту
+# роль «лише приймати», а коли живлення повернулося — знову дозволяємо обидві.
+#
+# Звичайні OTG-пристрої без живлення працюють, якщо перед ними не було хаба.
+# Повернути вручну: echo dual > /sys/class/typec/port0/port_type
+t=/sys/class/typec/port0
+b=/sys/class/power_supply/usb
+hub=0
+log() { echo "$(date '+%F %T') $*"; }
+get() { v=; read -r v < "$1" 2>/dev/null; }
+
+trap 'echo dual > $t/port_type; exit 0' TERM INT
+log start
+while :; do
+	get $t/power_role; role=$v
+	[ -e /sys/class/typec/port0-partner ] && partner=1 || partner=0
+	get $b/real_type; type=$v
+	case "$hub" in
+	0)	# запам'ятати, що живлення йде від USB PD і телефон керує USB
+		get $t/data_role
+		if [ $partner = 1 ] && [ "$type" = USB_PD ] && [ "$role" = "source [sink]" ] &&
+				[ "$v" = "[host] device" ]; then
+			hub=1; log "powered hub"
+		fi ;;
+	1)	if [ $partner = 0 ] || [ "$role" = "[source] sink" ]; then
+			echo sink > $t/port_type; hub=2; log "power lost: sink only"
+		fi ;;
+	2)	get $b/present
+		if [ $partner = 1 ] && [ "$v" = 1 ]; then
+			sleep 2
+			echo dual > $t/port_type
+			sleep 6
+			get $t/data_role
+			case "$v" in *"[device]"*) echo host > $t/data_role 2>/dev/null ;; esac
+			hub=0; log "power back: $v"
+		fi ;;
+	esac
+	sleep 1 & wait $!
+done

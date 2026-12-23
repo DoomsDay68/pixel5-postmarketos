@@ -1,0 +1,52 @@
+Fix Bluetooth pointer and audio integer log formats.
+
+---
+--- a/drivers/bluetooth/bluetooth-power.c
++++ b/drivers/bluetooth/bluetooth-power.c
+@@ -1089,7 +1089,7 @@
+ 		if (handle->is_enabled && regulator_is_enabled(handle->reg)) {
+ 			bt_power_src_status[ldo_index] =
+ 				(int)regulator_get_voltage(handle->reg);
+-			BT_PWR_ERR("%s(%d) value(%d)", handle->name,
++			BT_PWR_ERR("%s(%p) value(%d)", handle->name,
+ 				handle, bt_power_src_status[ldo_index]);
+ 		} else {
+ 			BT_PWR_ERR("%s: %s is_enabled %d", __func__,
+--- a/sound/soc/codecs/cs35l41.c
++++ b/sound/soc/codecs/cs35l41.c
+@@ -252,7 +252,7 @@
+ 	struct cs35l41_private *cs35l41 =
+ 		snd_soc_component_get_drvdata(component);
+ 
+-	dev_info(cs35l41->dev, "%s: old booted value: %d new boot value: %d\n",
++	dev_info(cs35l41->dev, "%s: old booted value: %d new boot value: %ld\n",
+ 				__func__, cs35l41->halo_booted,
+ 				ucontrol->value.integer.value[0]);
+ 
+--- a/sound/soc/codecs/wm_adsp.c
++++ b/sound/soc/codecs/wm_adsp.c
+@@ -1265,13 +1265,13 @@
+ 				reg + read_len / REG_BYTESIZE,
+ 				scratch + read_len, toread_len);
+ 		if (ret) {
+-			adsp_err(dsp, "Failed to read %zu bytes from %x: %d\n",
++			adsp_err(dsp, "Failed to read %d bytes from %x: %d\n",
+ 				 toread_len,
+ 				 reg + read_len / REG_BYTESIZE, ret);
+ 			kfree(scratch);
+ 			return ret;
+ 		}
+-		adsp_dbg(dsp, "Read %zu bytes from %x\n", toread_len,
++		adsp_dbg(dsp, "Read %d bytes from %x\n", toread_len,
+ 			 reg + read_len / REG_BYTESIZE);
+ 		read_len += toread_len;
+ 	}
+@@ -3463,7 +3463,7 @@
+ 
+ 	snprintf(preload, ARRAY_SIZE(preload), "%s Preload", dsp->name);
+ 
+-	adsp_info(dsp, "%s: preload name: %s old value: %d new value: %d",
++	adsp_info(dsp, "%s: preload name: %s old value: %d new value: %ld",
+ 			__func__, preload, dsp->preloaded,
+ 			ucontrol->value.integer.value[0]);
+ 

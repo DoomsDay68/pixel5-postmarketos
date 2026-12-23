@@ -1,0 +1,118 @@
+# Reference: <https://postmarketos.org/vendorkernel>
+pkgname=linux-google-redfin
+pkgver=4.19.325
+pkgrel=6
+pkgdesc="Google Pixel 5 LineageOS kernel"
+arch="aarch64"
+_carch="arm64"
+_flavor="google-redfin"
+url="https://github.com/LineageOS/android_kernel_google_redbull"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="
+	bash
+	bc
+	bison
+	devicepkg-dev
+	dtc
+	flex
+	openssl-dev
+	perl
+	python3
+	xz
+	linux-headers
+"
+
+_commit="929e7e2f3658867d51a1d423c7e000f5cf1d4043"  # lineage-24.0
+_config="config-$_flavor.$arch"
+source="
+	kernel-$_commit.zip::https://github.com/LineageOS/android_kernel_google_redbull/archive/$_commit.zip
+	$_config
+	fix-sched-energy-format.patch
+	fix-gcc-unused-and-address.patch
+	fix-cpumask-and-array-checks.patch
+	fix-dm-queue-mode-prototypes.patch
+	fix-wireguard-timer-formats.patch
+	fix-thermal-format.patch
+	fix-thermal-format2.patch
+	fix-fb-ops-ioctl-v2.patch
+	fix-gcc-copy-attribute.patch
+	fix-bt-audio-log-formats.patch
+	fix-wlan-rmf-bitfield.patch
+	fix-wlan-session-lookup.patch
+	fix-wlan-ibss-error-log.patch
+	fix-wmi-debug-buffer.patch
+	fix-wlan-unsupported-ce-map.patch
+	fix-ipa-forward-status.patch
+	fix-msm-fbdev-linkage.patch
+	fix-ipa-init-unwind.patch
+	fix-sde-duplicate-formats.patch
+	fix-fib-zero-gateway.patch
+"
+builddir="$srcdir/android_kernel_google_redbull-$_commit"
+_outdir="out"
+
+prepare() {
+	default_prepare
+	mkdir -p "$_outdir"
+	cp "$srcdir/$_config" "$_outdir/.config"
+	export DTC_EXT="/usr/bin/dtc"
+	make O="$_outdir" ARCH="$_carch" CC="${CC:-gcc}" olddefconfig
+}
+
+build() {
+	unset LDFLAGS
+	export DTC_EXT="/usr/bin/dtc"
+	make O="$_outdir" ARCH="$_carch" CC="${CC:-gcc}" \
+		KCFLAGS="-Wno-error=format -Wno-error=format-extra-args -Wno-error=unused-variable -Wno-error=address -Wno-error=enum-int-mismatch -Wno-error=misleading-indentation -Wno-error=unused-value -Wno-error=bool-compare -Wno-error=duplicate-decl-specifier -Wno-error=unused-result -Wno-error=uninitialized -Wno-error=array-parameter" \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1))-postmarketOS" \
+		Image.gz-dtb modules
+}
+
+package() {
+	mkdir -p "$pkgdir/boot"
+	install -Dm644 "$builddir/$_outdir/arch/$_carch/boot/Image.gz-dtb" "$pkgdir/boot/vmlinuz"
+
+	# Install kernel modules
+	make O="$_outdir" ARCH="$_carch" INSTALL_MOD_PATH="$pkgdir" INSTALL_MOD_STRIP=1 modules_install
+
+	# Preserve the actual release and build configuration.
+	install -Dm644 "$_outdir/include/config/kernel.release" \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+	install -Dm644 "$_outdir/.config" "$pkgdir/boot/config-$_flavor"
+	install -Dm644 "$_outdir/System.map" "$pkgdir/boot/System.map-$_flavor"
+
+	# Keep both base trees and redfin overlays; board selection is separate.
+	local dtb
+	for dtb in "$_outdir/arch/$_carch/boot/dts/google/qcom-base/"lito*.dtb; do
+		install -Dm644 "$dtb" "$pkgdir/boot/dtbs/$_flavor/qcom-base/${dtb##*/}"
+	done
+	for dtb in "$_outdir/arch/$_carch/boot/dts/google/"*redfin*.dtbo; do
+		install -Dm644 "$dtb" "$pkgdir/boot/dtbs/$_flavor/${dtb##*/}"
+	done
+}
+
+sha512sums="
+62adc3d87e25f91f9fc092f3f282bb6cc453c8873ba491033c640e9341e7359e9d32c9b4a276df2eca07e537b7fa367b6caa12dfacd93478073d2a3b135c904d  kernel-929e7e2f3658867d51a1d423c7e000f5cf1d4043.zip
+ca08ebddbb9ce2d2b728f274304568aa55c6eb7d69a7ceaac726d34a0f7f977ea735aa6abc20eb6e531e04fb402e5397fe569c8bc1950d3e06ca8b7fa1e485bb  config-google-redfin.aarch64
+c93780067f297be8676ec4b973bfa07f4b2b36f626bb3e7b659f3941b2c5f672c68ee2594302f5c9d81ebfd2b6a7fbd95e0715d3f4f1d03e1d80d08c9b7d09cf  fix-sched-energy-format.patch
+89ddf754613f8808ca26d9528477bfeb7ac33f1d05373f3a69b1a65c05e38b4503e0851b16e3a0e2afe1fad3ecba658abc82c4b47c575b1933878244be24467e  fix-gcc-unused-and-address.patch
+2188fb026cf04704cb90209715842f3ded6c8a8b1a218f50c34563762d1be23454a45ea645b28a79af907ba4115f31732e07e5f4d445b4d273cc52c8bcc02290  fix-cpumask-and-array-checks.patch
+1572f3294f7c2e3e1b075dc843bcb9491dcccd3cfffb5ea99adc811a73392db18ca55cbf8e69bc7fc817da9e04c4a7ecfb9a412c756a298b0cd0125e1618a7cd  fix-dm-queue-mode-prototypes.patch
+f2b9153bea02ca2331e38a7f534385d0d23e4265eebc20de6530e00de3c7f251e0d69b158dac3bf67438789bc989434677f9c3c0249d5b4bc91c60264aa7beae  fix-wireguard-timer-formats.patch
+21c3c4201c25f61c761e63622e73bad874f9d99f5f27f68fb7fe87efabd663cbceffde3eb6d69b03c6016b9e9c116b31c55b1de9b32b2d81a227c777bc93d76d  fix-thermal-format.patch
+1f8f6d910630c54c7adf1c5311c7d0bc8b9fd862ec3dbeb4a5196954a65398f7ae7e2230035f4eb3b895d487318a2785b3f58d81035821f61e8dcfced480085a  fix-thermal-format2.patch
+5737bc9897c857ab19deae9e164225b13ac351a4565c2b722a32560246a25ea5c411b6625b88459a84f06c58f707e375c9031e7776847d22e96250c5efa5529f  fix-fb-ops-ioctl-v2.patch
+fa302928dd93304c8d2683a5d5829be8bdd0ed50d53d10f111bafc0df47fcf333218d46b3a816897a800e85c5af5ea0ca949c87e49b4acd1801f475fa2c68259  fix-gcc-copy-attribute.patch
+9cea3de17ec612f009399182e7a2a785c852540716be9fc624f6c7aaa980d43bf91f80499c2644ebdc96ba5a6092dbbad2a629ca0e49a6f0cbf6da0ccfabf628  fix-bt-audio-log-formats.patch
+a67653c4fb3954f5bc741af0a12ee26e0eb1476aa6659609efc780f7b1214ae74d8a245ec567fc5a0cb617ef2ecbc0fd3dda68f89df47c18cfd54e32b8ed0a05  fix-wlan-rmf-bitfield.patch
+935850f8af9164627302bb7e772200bc6f860e7f57cd0fd22240e4379ae00d49b0b87a9a9a443d3e29039672dcdca22cfce3883b4483233dd6f39d7050f88ef5  fix-wlan-session-lookup.patch
+f774677b71f6f357aa5bcae1d33321915131d8e4938467dbee5e8ceca2040bc155990067c7a08fc8740266a7d500c8c9917f3668300672b03a3e8f256ea48917  fix-wlan-ibss-error-log.patch
+6db4819809c40411320a93c6edc3d596a128924d47577bd987622fccfabf3afe763a5e650984727acb0df286442ca4359fdc4bb25daeb05f8a7015628a8bf48a  fix-wmi-debug-buffer.patch
+86f425bf67e94562be3917f4e3a01d13994be40a79784b4e254b67dece73d85efc679b1b161ef963e4dc7ff4c7bf86abc7733474ac3e557157748bf4fda1dbb9  fix-wlan-unsupported-ce-map.patch
+325b1c81620dff7e81ec5ea2dd744dd8a4e8226d8b4317c1ce89cf2c5654d8eebce5d1d2a5f183af275a97705bde1f24227b436e2213a9905d64308e78051925  fix-ipa-forward-status.patch
+56805f2be42aec87f1ba55ea7ca240e2c8678c166c3e9187f012307d4ed7149988d2d60ed59c66990532bdb9eb4a9f8af19dc85bedd3ad929e78dced6baa2e1a  fix-msm-fbdev-linkage.patch
+5e390f41b696ebcf1c655f692884e4be608fbe77b8ff2f4762091d3b989555e15534a2afe155978e98c93fbb9009b54fa69630ec4687ac065002cf1d73b0d0c4  fix-ipa-init-unwind.patch
+4f6d76a9d07ac5f250fa35ac0b578a968cd01c2b367bb2a528b3e5bb1a473fa3bcdf5cef708d3423a5c470b343e18ca445c7482061b8058073a09a998b5a1a0f  fix-sde-duplicate-formats.patch
+169de9da4156c4e28658242ff91cc82eee82870e44ecdeecdd9d80bb003313380fa85d343e88dc3be798596dd072ed43a5b8d7bf9263c327d084ef314412101f  fix-fib-zero-gateway.patch
+"

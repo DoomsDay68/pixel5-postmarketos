@@ -1,0 +1,12 @@
+--- a/drivers/thermal/gov_low_limits.c
++++ b/drivers/thermal/gov_low_limits.c
+@@ -76,7 +76,7 @@ static void low_limits_notify(struct thermal_zone_device *tz,
+ 
+ 		if (old_target != instance->target) {
+ 			dev_info_ratelimited(
+ 				&tz->device,
+-				"tz:%s, temp:%d, cdev:%s, target:%d\n",
++				"tz:%s, temp:%d, cdev:%s, target:%lu\n",
+ 				tz->type, tz->temperature, instance->cdev->type,
+ 				instance->target);
+ 		}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# RTC телефона не зберігає дату: щойно є мережа, одразу беремо час з NTP
+case "$1:$2" in wlan0:up|eth*:up|en*:up) ;; *) exit 0 ;; esac
+rc-service --quiet ntpd restart
+exit 0

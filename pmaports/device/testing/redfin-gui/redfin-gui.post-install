@@ -1,0 +1,12 @@
+#!/bin/sh
+u=$(getent passwd 10000 | cut -d: -f1)
+for g in video input render seat; do [ -n "$u" ] && addgroup "$u" $g 2>/dev/null; done
+rc-update -q add seatd default 2>/dev/null
+rc-update -q add redfin-gui default 2>/dev/null
+rc-update -q add redfin-powerkey default 2>/dev/null
+# replaced by redfin-gauge
+rm -f /etc/runlevels/default/redfin-charge /etc/conf.d/redfin-charge
+rc-update -q add redfin-gauge default 2>/dev/null
+rc-update -q add redfin-light default 2>/dev/null
+rc-update -u >/dev/null 2>&1
+exit 0

@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+name="redfin-gps"
+description="GPS position on demand"
+supervisor=supervise-daemon
+command=/usr/bin/redfin-gps
+command_args="-d"
+respawn_delay=5
+respawn_max=0
+output_log=/var/log/redfin-gps.log
+error_log=/var/log/redfin-gps.log
+
+depend() {
+	need localmount
+	after redfin-modem
+}

@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+name="redfin-usb-power"
+description="Clean power handling for a self-powered USB hub"
+supervisor=supervise-daemon
+command=/usr/bin/redfin-usb-power
+respawn_delay=5
+respawn_max=0
+output_log=/var/log/redfin-usb-power.log
+error_log=/var/log/redfin-usb-power.log
+
+depend() {
+	need localmount
+}

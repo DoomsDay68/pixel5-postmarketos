@@ -1,0 +1,28 @@
+--- a/main.c	2026-12-22 14:43:49.998969619 +0200
++++ b/main.c	2026-12-22 14:43:50.023293872 +0200
+@@ -571,10 +571,10 @@
+ 
+     enum layout_id layer;
+     if (keyboard.landscape) {
+-        layer = keyboard.landscape_layers[0];
++        layer = keyboard.landscape_layers[keyboard.layer_index];
+         height = landscape_height;
+     } else {
+-        layer = keyboard.layers[0];
++        layer = keyboard.layers[keyboard.layer_index];
+         height = normal_height;
+     }
+ 
+@@ -587,10 +587,10 @@
+     }
+     keyboard.h = height;
+     keyboard.layout = &keyboard.layouts[layer];
+-    keyboard.layer_index = 0;
++    /* keep the active layer: the uploaded keymap still belongs to it */
+     keyboard.prevlayout = keyboard.layout;
+     keyboard.last_abc_layout = keyboard.layout;
+-    keyboard.last_abc_index = 0;
++    keyboard.last_abc_index = keyboard.layer_index;
+ }
+ 
+ void

@@ -1,0 +1,11 @@
+--- a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c
++++ b/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c
+@@ -1917,7 +1917,7 @@
+ 	if (DOT11F_FAILED(ret))
+ 		return;
+ 
+-	ft_session->limRmfEnabled = parse_rsn.RSN_Cap[0] & 0x80;
++	ft_session->limRmfEnabled = !!(parse_rsn.RSN_Cap[0] & 0x80);
+ }
+ #else
+ static inline void pe_set_rmf_caps(tpAniSirGlobal mac_ctx,

@@ -1,0 +1,62 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer=""
+pkgname=device-google-redfin
+pkgver=6.12.0
+pkgrel=11
+pkgdesc="Google Pixel 5"
+url="https://nura.eco"
+arch="aarch64"
+license="MIT"
+depends="
+	android-tools-mkbootimg
+	linux-google-redfin
+	postmarketos-base
+	qbootctl
+	qbootctl-openrc
+	"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	modules-initfs
+	00-redfin-usb.sh
+	redfin-blacklist.conf
+	redfin-display.initd
+	"
+options="!archcheck !check"
+install="$pkgname.post-install $pkgname.post-upgrade"
+
+build() {
+	devicepkg_build $startdir $pkgname
+
+	# After flashing, boot_b had a non-zero ramdisk size although boot.img had
+	# none; the kernel then got garbage and rejected the whole initramfs. Ship an
+	# empty archive, zero-padded to exactly that size (LineageOS boot ramdisk).
+	: | cpio -o -H newc | gzip -9n > "$srcdir"/empty-ramdisk.cpio.gz
+	truncate -s 2854644 "$srcdir"/empty-ramdisk.cpio.gz
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	install -Dm644 "$srcdir"/empty-ramdisk.cpio.gz \
+		"$pkgdir"/usr/share/redfin/empty-ramdisk.cpio.gz
+	install -Dm644 "$srcdir"/modules-initfs \
+		"$pkgdir"/usr/share/redfin/modules.load
+	install -Dm755 "$srcdir"/00-redfin-usb.sh \
+		"$pkgdir"/usr/share/mkinitfs/hooks/00-redfin-usb.sh
+	install -Dm644 "$srcdir"/redfin-blacklist.conf \
+		"$pkgdir"/etc/modprobe.d/redfin-blacklist.conf
+	install -Dm755 "$srcdir"/redfin-display.initd \
+		"$pkgdir"/etc/init.d/redfin-display
+	mkdir -p "$pkgdir"/usr/share/mkinitfs/files
+	echo /usr/share/redfin/modules.load \
+		> "$pkgdir"/usr/share/mkinitfs/files/30-redfin.files
+}
+
+sha512sums="
+abe4a8d73243462235d0db66b56cd132436eace584a989ca548683bfe2f2e82d51300ac374b7426139ad0696339c3548b64ac2352441372c58a73114e1a3c1b6  deviceinfo
+1ca25f0f49b896628344bf13e982baf32f40af35f376b3a5889ce8f68b76422f697b445410501040a87486046e2104fbc8821c896bff2e6e57df58398a69003a  modules-initfs
+1b0c5fb150c3550b1e3d804bc5a6ae2d5261a3399a076a508a3fb04c5814b8b226447df3d4cfb1d85ae59f3110102e3ac8254e46eb5467d76f807d6c8965b83a  00-redfin-usb.sh
+7fe0d43f16777f5a52aa3ee2d13471b5dd34c18e1870a52c3c226367b79aad0d78b99e6f72f0503cac3bfb784dadaefe022de1303bb9bf476d3ca5ffc31bb0bc  redfin-blacklist.conf
+72aa031c412b5bdd6e311d8e9c87757c8adcc2d8b4e940f4ee6c6988168f78e707b4154ae446befc844367fc7952e12e902ea1c3acf7018e0acc23de25c36fba  redfin-display.initd
+"

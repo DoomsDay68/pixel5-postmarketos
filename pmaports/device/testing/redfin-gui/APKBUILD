@@ -1,0 +1,43 @@
+# Maintainer: Redfin Local Port <redfin@localhost.invalid>
+pkgname=redfin-gui
+pkgver=1.0
+pkgrel=12
+pkgdesc="Lightweight touch shell for Pixel 5 (labwc, waybar, wvkbd)"
+url="https://labwc.github.io"
+arch="aarch64"
+license="MIT"
+depends="labwc waybar wvkbd-redfin wlopm foot wlr-randr swaybg font-dejavu font-awesome dbus seatd seatd-openrc cmd:sudo"
+source="redfin-gui-files.tar.gz"
+options="!check"
+makedepends="linux-headers"
+install="$pkgname.post-install $pkgname.post-upgrade"
+builddir="$srcdir"
+
+build() {
+	${CC:-gcc} $CFLAGS -o redfin-powerkey redfin-powerkey.c $LDFLAGS
+	${CC:-gcc} $CFLAGS -idirafter . -o redfin-gauge redfin-gauge.c $LDFLAGS -lm
+	${CC:-gcc} $CFLAGS -o redfin-light redfin-light.c $LDFLAGS -lm
+	${CC:-gcc} $CFLAGS -o redfin-status redfin-status.c $LDFLAGS
+}
+
+package() {
+	cd "$srcdir"
+	install -Dm755 redfin-gui-session redfin-rotate redfin-screen redfin-power-menu -t "$pkgdir"/usr/bin/
+	install -Dm755 redfin-gui.initd "$pkgdir"/etc/init.d/redfin-gui
+	install -Dm755 redfin-powerkey "$pkgdir"/usr/bin/redfin-powerkey
+	install -Dm755 redfin-powerkey.initd "$pkgdir"/etc/init.d/redfin-powerkey
+	install -Dm755 redfin-gauge "$pkgdir"/usr/bin/redfin-gauge
+	install -Dm755 redfin-status "$pkgdir"/usr/bin/redfin-status
+	install -Dm644 redfin-icons.ttf "$pkgdir"/usr/share/fonts/redfin/redfin-icons.ttf
+	install -Dm755 redfin-light "$pkgdir"/usr/bin/redfin-light
+	install -Dm755 redfin-light.initd "$pkgdir"/etc/init.d/redfin-light
+	install -Dm755 redfin-gauge.initd "$pkgdir"/etc/init.d/redfin-gauge
+	install -Dm644 redfin-gauge.confd "$pkgdir"/etc/conf.d/redfin-gauge
+	install -Dm440 redfin-power.sudoers "$pkgdir"/etc/sudoers.d/redfin-power
+	install -Dm644 waybar.json power.json waybar.css foot.ini -t "$pkgdir"/etc/redfin-gui/
+	install -Dm644 labwc/* -t "$pkgdir"/etc/redfin-gui/labwc/
+}
+
+sha512sums="
+d7a41450796070a676b81c9ebcd2558c9233c2eb2c29e13cd8d4e31031bf334f1079968597dbd845fdffdc2dd55383b0370484f4fa6a5d8e0706eb6bec408c00  redfin-gui-files.tar.gz
+"

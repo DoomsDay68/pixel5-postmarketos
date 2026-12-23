@@ -1,0 +1,24 @@
+#!/sbin/openrc-run
+# Fuel gauge and battery charge limits (see /etc/conf.d/redfin-gauge)
+name="redfin-gauge"
+description="Battery level and charge limits"
+supervisor=supervise-daemon
+command=/usr/bin/redfin-gauge
+command_args="${CHARGE_START:-0} ${CHARGE_STOP:-100} ${BATTERY_MAH:-0}"
+respawn_delay=5
+respawn_max=0
+output_log=/var/log/redfin-gauge.log
+error_log=/var/log/redfin-gauge.log
+
+depend() {
+	need localmount
+	after modules
+}
+
+stop_post() {
+	# never leave a limit behind without the service watching it
+	d="/sys/devices/platform/soc/soc:google,charger"
+	echo 0 > "$d/charge_start_level"
+	echo 100 > "$d/charge_stop_level"
+	return 0
+}

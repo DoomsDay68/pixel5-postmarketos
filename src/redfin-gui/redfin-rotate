@@ -1,0 +1,5 @@
+#!/bin/sh
+# Перемикає портрет/альбом
+cur=$(wlr-randr --output DSI-1 | awk '/Transform:/{print $2; exit}')
+case "$cur" in normal) t=90 ;; *) t=normal ;; esac
+exec wlr-randr --output DSI-1 --transform $t

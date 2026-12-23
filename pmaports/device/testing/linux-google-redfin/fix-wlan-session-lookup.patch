@@ -1,0 +1,15 @@
+--- a/drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c
++++ b/drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c
+@@ -10224,6 +10224,12 @@
+ 							(struct qdf_mac_addr *)
+ 							   pUpperLayerAssocCnf->
+ 							   bssId, &sessionId);
++		if (!QDF_IS_STATUS_SUCCESS(status)) {
++			sme_err("session lookup failed");
++			if (pUpperLayerAssocCnf->ies)
++				qdf_mem_free(pUpperLayerAssocCnf->ies);
++			return;
++		}
+ 		pSession = CSR_GET_SESSION(mac, sessionId);
+ 
+ 		if (!pSession) {

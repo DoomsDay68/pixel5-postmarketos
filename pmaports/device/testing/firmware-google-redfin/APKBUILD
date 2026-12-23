@@ -1,0 +1,38 @@
+# Maintainer: Redfin Local Port <redfin@localhost.invalid>
+# Файли взято із заводського образу цього телефона; пакет лише для локального використання.
+pkgname=firmware-google-redfin
+pkgver=20231105
+pkgrel=1
+pkgdesc="Google Pixel 5 Wi-Fi, IPA and Bluetooth firmware (local, non-redistributable)"
+url="https://developers.google.com/android/images"
+arch="aarch64"
+license="proprietary"
+source="redfin-vendor-firmware.tar.gz 90-redfin-modem.rules"
+options="!check !strip !archcheck !tracedeps"
+builddir="$srcdir"
+
+package() {
+	_fw="$pkgdir"/lib/firmware/postmarketos
+	mkdir -p "$_fw" "$pkgdir"/usr/share/redfin/modem-partition
+	cd "$srcdir"
+	for i in wlanmdsp.mbn modemuw.jsn bdwlan-redfin.bin bdwlan-u-redfin.bin \
+		Data.msc ipa_fws.* crbtfw32.tlv crnv32.bin crnv32u.bin; do
+		install -Dm644 "$i" "$_fw/$i"
+	done
+	install -Dm644 wlan/qca_cld/WCNSS_qcom_cfg.ini "$_fw"/wlan/qca_cld/WCNSS_qcom_cfg.ini
+	# Прошивка модема лишається на власному розділі (монтує сервіс, лише читання)
+	ln -s /usr/share/redfin/modem-partition/image/modem.mdt "$_fw"/modem.mdt
+	for i in $(seq 0 45); do
+		i=$(printf %02d $i)
+		ln -s /usr/share/redfin/modem-partition/image/modem.b$i "$_fw"/modem.b$i
+	done
+	for i in modem_pr modemr.jsn; do
+		ln -s /usr/share/redfin/modem-partition/image/$i "$_fw"/$i
+	done
+	install -Dm644 90-redfin-modem.rules "$pkgdir"/usr/lib/udev/rules.d/90-redfin-modem.rules
+}
+
+sha512sums="
+baff22567e08b11df15bdc50d2f3d572e7f9ea26de6ac909f69759cd468cca5aa315b41e320d4d7ce7acb742a3abc228965539dfd28040c9f3d058f642b91e74  redfin-vendor-firmware.tar.gz
+cb2435c159d81d3a40d30e1355c82a3d560dc2df7d05fee95085bc80e492ac93a728258f2f1b463c04a964979760990c8c9176b22cb585cbec19ab285cd45440  90-redfin-modem.rules
+"

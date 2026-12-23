@@ -1,0 +1,81 @@
+--- a/keyboard.c	2026-12-22 14:48:56.671368267 +0200
++++ b/keyboard.c	2026-12-22 14:56:49.768735720 +0200
+@@ -23,6 +23,39 @@
+ #endif
+ #include KEYMAP
+ 
++void zwp_virtual_keyboard_v1_key_mods(struct zwp_virtual_keyboard_v1 *vkbd,
++                                      uint32_t time, uint32_t mods,
++                                      enum wl_keyboard_key_state state);
++
++/* Upload the keymap the current layer needs. With Ctrl or Alt latched, the
++ * Ukrainian layer uses the latin keymap so that shortcuts work from it. */
++static void
++kbd_sync_keymap(struct kbd *kb)
++{
++    static const char *current = NULL;
++    const char *want = kb->layout->keymap_name;
++    uint32_t now = monotime();
++
++    if ((kb->mods & (Ctrl | Alt)) && !strcmp(want, "ukrainian"))
++        want = "latin";
++    if (current && !strcmp(current, want))
++        return;
++    current = want;
++    /* A new keymap resets the state seen by clients: release latched
++     * modifiers first and press them again afterwards */
++    if (kb->mods) {
++        zwp_virtual_keyboard_v1_key_mods(kb->vkbd, now, kb->mods,
++                                         WL_KEYBOARD_KEY_STATE_RELEASED);
++        zwp_virtual_keyboard_v1_modifiers(kb->vkbd, 0, 0, 0, 0);
++    }
++    create_and_upload_keymap(kb, want, 0);
++    if (kb->mods) {
++        zwp_virtual_keyboard_v1_key_mods(kb->vkbd, now, kb->mods,
++                                         WL_KEYBOARD_KEY_STATE_PRESSED);
++        zwp_virtual_keyboard_v1_modifiers(kb->vkbd, kb->mods, 0, 0, 0);
++    }
++}
++
+ void
+ kbd_switch_layout(struct kbd *kb, struct layout *l, size_t layer_index)
+ {
+@@ -38,11 +71,7 @@
+                 kb->layout->name, layer_index);
+     if (!l->keymap_name)
+         fprintf(stderr, "Layout has no keymap!"); // sanity check
+-    if ((!kb->prevlayout) ||
+-        (strcmp(kb->prevlayout->keymap_name, kb->layout->keymap_name) != 0)) {
+-        fprintf(stderr, "Switching to keymap %s\n", kb->layout->keymap_name);
+-        create_and_upload_keymap(kb, kb->layout->keymap_name, 0);
+-    }
++    kbd_sync_keymap(kb);
+     kbd_draw_layout(kb);
+ }
+ 
+@@ -201,7 +230,7 @@
+     kb->last_abc_layout = &kb->layouts[layer];
+ 
+     /* upload keymap */
+-    create_and_upload_keymap(kb, kb->layout->keymap_name, 0);
++    kbd_sync_keymap(kb);
+ }
+ 
+ void
+@@ -353,6 +382,8 @@
+             zwp_virtual_keyboard_v1_modifiers(kb->vkbd, kb->mods, 0, 0, 0);
+         }
+ 
++        kbd_sync_keymap(kb);
++
+         if (kb->compose >= 2) {
+             kb->compose = 0;
+             kbd_switch_layout(kb, kb->last_abc_layout, kb->last_abc_index);
+@@ -494,6 +525,7 @@
+             }
+         }
+         zwp_virtual_keyboard_v1_modifiers(kb->vkbd, kb->mods, 0, 0, 0);
++        kbd_sync_keymap(kb);
+         break;
+     case Layout:
+         // switch to the layout determined by the key

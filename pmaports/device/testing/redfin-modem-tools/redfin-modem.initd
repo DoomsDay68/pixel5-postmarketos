@@ -1,0 +1,63 @@
+#!/sbin/openrc-run
+# Модем і Wi-Fi (WCN3990). rmtfs працює лише на читання (-r), щоб не змінити IMEI/калібрування.
+# Маркер: якщо минулий старт обірвався збоєм, цього разу пропускаємо.
+
+description="Start Pixel 5 modem firmware and Wi-Fi driver"
+marker=/var/lib/redfin/modem-attempt
+mnt=/usr/share/redfin/modem-partition
+daemons="redfin-qrtr-ns redfin-pd-mapper redfin-tqftpserv rmtfs redfin-wlfw-bdf"
+
+depend() {
+	need localmount
+	after udev-settle redfin-display sshd
+	before networkmanager wpa_supplicant
+}
+
+run() {
+	local name=${1##*/} bin=$1; shift
+	start-stop-daemon --start --background --make-pidfile --pidfile /run/$name.pid \
+		--stdout /var/log/redfin-modem.log --stderr /var/log/redfin-modem.log \
+		--exec $bin -- "$@"
+}
+
+start() {
+	if [ -e "$marker" ]; then
+		ewarn "Previous modem start did not finish; skipping (remove $marker to retry)"
+		return 0
+	fi
+	ebegin "Starting modem and Wi-Fi"
+	mkdir -p "${marker%/*}" /var/lib/tqftpserv; date > "$marker"; sync
+	local slot=$(grep -o 'androidboot.slot_suffix=_[ab]' /proc/cmdline | tail -c 2)
+	: > /var/log/redfin-modem.log
+	mountpoint -q $mnt || mount -o ro /dev/disk/by-partlabel/modem_${slot:-b} $mnt || { eend 1; return 1; }
+	echo 1 > /sys/module/service_locator/parameters/enable
+	run /usr/bin/redfin-qrtr-ns -f
+	sleep 1
+	run /usr/bin/redfin-pd-mapper
+	run /usr/bin/redfin-tqftpserv
+	run /usr/bin/rmtfs -r -P
+	run /usr/bin/redfin-wlfw-bdf
+	sleep 1
+	# Відкритий дескриптор тримає модем увімкненим
+	start-stop-daemon --start --background --make-pidfile --pidfile /run/redfin-modem-hold.pid \
+		--exec /bin/sh -- -c 'exec 3</dev/subsys_modem; exec sleep 2147483647'
+	modprobe -i ipa3 && sleep 1 && echo 1 > /dev/ipa
+	modprobe -i wlan
+	local i=0
+	while [ ! -e /sys/class/net/wlan0 ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
+	(sleep 15; rm -f "$marker"; sync) >/dev/null 2>&1 &
+	# Перший пошук мереж інколи порожній, а NetworkManager повторює його
+	# лише через ~18 с. Просимо частіше, доки немає з'єднання.
+	(i=0; while [ $i -lt 12 ]; do sleep 3; i=$((i+1))
+		[ "$(cat /sys/class/net/wlan0/carrier 2>/dev/null)" = 1 ] && break
+		nmcli -w 2 device wifi rescan ifname wlan0
+	done) >/dev/null 2>&1 &
+	[ -e /sys/class/net/wlan0 ]
+	eend $? "wlan0 did not appear"
+}
+
+stop() {
+	# Модем навмисно не зупиняємо: перевірено лише запуск
+	rm -f "$marker"
+	return 0
+}
